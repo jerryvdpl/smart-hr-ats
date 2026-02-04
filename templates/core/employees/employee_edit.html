@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit {{ employee.full_name }} - Employee{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'employee_detail' employee.pk %}" style="color: #6b7280; text-decoration: none; font-size: 0.875rem;">
+            <i class="fas fa-arrow-left"></i> Back to Employee
+        </a>
+        <h1 class="page-title" style="margin-top: 0.5rem;">Edit Employee: {{ employee.full_name }}</h1>
+    </div>
+</div>
+
+<form method="post" action="{% url 'employee_edit' employee.pk %}">
+    {% csrf_token %}
+    
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+        <!-- Main Form -->
+        <div>
+            <!-- Personal Info -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <span><i class="fas fa-user" style="margin-right: 0.5rem; color: #667eea;"></i> Personal Information</span>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="first_name">First Name *</label>
+                            <input type="text" name="first_name" id="first_name" class="form-control" value="{{ employee.first_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="last_name">Last Name *</label>
+                            <input type="text" name="last_name" id="last_name" class="form-control" value="{{ employee.last_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email *</label>
+                            <input type="email" name="email" id="email" class="form-control" value="{{ employee.email }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone</label>
+                            <input type="text" name="phone" id="phone" class="form-control" value="{{ employee.phone }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Job Details -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <span><i class="fas fa-briefcase" style="margin-right: 0.5rem; color: #667eea;"></i> Job Details</span>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="job_title">Job Title *</label>
+                            <input type="text" name="job_title" id="job_title" class="form-control" value="{{ employee.job_title }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="department">Department</label>
+                            <select name="department" id="department" class="form-control">
+                                <option value="">Select Department</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.pk }}" {% if employee.department_id == dept.pk %}selected{% endif %}>{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="employment_type">Employment Type</label>
+                            <select name="employment_type" id="employment_type" class="form-control">
+                                <option value="FULL_TIME" {% if employee.employment_type == 'FULL_TIME' %}selected{% endif %}>Full Time</option>
+                                <option value="PART_TIME" {% if employee.employment_type == 'PART_TIME' %}selected{% endif %}>Part Time</option>
+                                <option value="CONTRACT" {% if employee.employment_type == 'CONTRACT' %}selected{% endif %}>Contract</option>
+                                <option value="INTERNSHIP" {% if employee.employment_type == 'INTERNSHIP' %}selected{% endif %}>Internship</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="employment_status">Employment Status</label>
+                            <select name="employment_status" id="employment_status" class="form-control">
+                                {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if employee.employment_status == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="manager">Manager</label>
+                            <select name="manager" id="manager" class="form-control">
+                                <option value="">No Manager</option>
+                                {% for emp in employees %}
+                                <option value="{{ emp.pk }}" {% if employee.manager_id == emp.pk %}selected{% endif %}>{{ emp.full_name }} ({{ emp.job_title }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="salary">Salary</label>
+                            <input type="number" name="salary" id="salary" class="form-control" value="{{ employee.salary|default:'' }}" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="work_location">Work Location</label>
+                            <input type="text" name="work_location" id="work_location" class="form-control" value="{{ employee.work_location }}">
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: center; padding-top: 1.5rem;">
+                            <input type="checkbox" name="is_remote" id="is_remote" {% if employee.is_remote %}checked{% endif %} style="margin-right: 0.5rem;">
+                            <label for="is_remote" style="margin: 0;">Remote Worker</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dates -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <span><i class="fas fa-calendar-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Important Dates</span>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                        <div class="form-group">
+                            <label for="start_date">Start Date</label>
+                            <input type="date" name="start_date" id="start_date" class="form-control" value="{{ employee.start_date|date:'Y-m-d' }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="probation_end_date">Probation End Date</label>
+                            <input type="date" name="probation_end_date" id="probation_end_date" class="form-control" value="{{ employee.probation_end_date|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Notes -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-header">
+                    <span><i class="fas fa-sticky-note" style="margin-right: 0.5rem; color: #667eea;"></i> Notes</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <textarea name="notes" id="notes" class="form-control" rows="5" placeholder="Add notes about this employee...">{{ employee.notes }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div>
+            <!-- Employee ID Card -->
+            <div class="card" style="margin-bottom: 1.5rem;">
+                <div class="card-body" style="text-align: center;">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 2rem; color: white;">
+                        {{ employee.first_name.0 }}{{ employee.last_name.0 }}
+                    </div>
+                    <p style="font-family: monospace; background: #f3f4f6; padding: 0.5rem 1rem; border-radius: 4px; display: inline-block;">
+                        {{ employee.employee_id }}
+                    </p>
+                    <p style="color: #6b7280; font-size: 0.875rem; margin-top: 0.5rem;">
+                        Hired: {{ employee.hire_date|date:"M d, Y" }}
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Submit -->
+            <div class="card">
+                <div class="card-body">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 0.75rem;">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                    <a href="{% url 'employee_detail' employee.pk %}" class="btn btn-secondary" style="width: 100%;">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block title %}Export Data - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fas fa-download" style="color: #667eea;"></i> Export Data</h1>
+        <p class="page-subtitle">Download your recruitment data in various formats</p>
+    </div>
+    <a href="{% url 'analytics_dashboard' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <!-- Applications Export -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-file-alt" style="color: #8b5cf6;"></i> Applications Export
+            </h3>
+        </div>
+        <form method="get" action="{% url 'export_applications' %}">
+            <div style="padding: 1.5rem;">
+                <div style="display: grid; gap: 1rem;">
+                    <div>
+                        <label class="form-label">Format</label>
+                        <select name="format" class="form-control">
+                            <option value="csv">CSV (Excel compatible)</option>
+                            <option value="json">JSON</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Filter by Status</label>
+                        <select name="status" class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="NEW">New</option>
+                            <option value="SCREENING">Screening</option>
+                            <option value="INTERVIEW">Interview</option>
+                            <option value="OFFER">Offer</option>
+                            <option value="HIRED">Hired</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Filter by Job</label>
+                        <select name="job" class="form-control">
+                            <option value="">All Jobs</option>
+                            {% for job in jobs %}
+                            <option value="{{ job.pk }}">{{ job.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label class="form-label">Date From</label>
+                            <input type="date" name="date_from" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">Date To</label>
+                            <input type="date" name="date_to" class="form-control">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid #e5e7eb;">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-download"></i> Export Applications
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Candidates Export -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1.1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-users" style="color: #10b981;"></i> Candidates Export
+            </h3>
+        </div>
+        <form method="get" action="{% url 'export_candidates' %}">
+            <div style="padding: 1.5rem;">
+                <div style="display: grid; gap: 1rem;">
+                    <div>
+                        <label class="form-label">Format</label>
+                        <select name="format" class="form-control">
+                            <option value="csv">CSV (Excel compatible)</option>
+                            <option value="json">JSON</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Filter by Source</label>
+                        <select name="source" class="form-control">
+                            <option value="">All Sources</option>
+                            <option value="WEBSITE">Company Website</option>
+                            <option value="LINKEDIN">LinkedIn</option>
+                            <option value="INDEED">Indeed</option>
+                            <option value="REFERRAL">Employee Referral</option>
+                            <option value="AGENCY">Recruitment Agency</option>
+                            <option value="CAMPUS">Campus Hiring</option>
+                            <option value="SOCIAL">Social Media</option>
+                            <option value="OTHER">Other</option>
+                        </select>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div>
+                            <label class="form-label">Date From</label>
+                            <input type="date" name="date_from" class="form-control">
+                        </div>
+                        <div>
+                            <label class="form-label">Date To</label>
+                            <input type="date" name="date_to" class="form-control">
+                        </div>
+                    </div>
+                    <div style="height: 66px;"></div>
+                </div>
+            </div>
+            <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid #e5e7eb;">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-download"></i> Export Candidates
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Reports Export -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+        <h3 style="font-size: 1.1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-chart-bar" style="color: #f59e0b;"></i> Analytics Reports
+        </h3>
+    </div>
+    <div style="padding: 1.5rem;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+            <!-- Hiring Summary Report -->
+            <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-file-invoice" style="color: white;"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600;">Hiring Summary</h4>
+                        <p style="margin: 0; font-size: 0.8rem; color: #6b7280;">Funnel + Metrics</p>
+                    </div>
+                </div>
+                <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1rem;">
+                    Complete hiring summary with funnel analysis, conversion rates, and key metrics.
+                </p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'export_hiring_report' %}?format=csv" class="btn btn-sm btn-primary">
+                        <i class="fas fa-file-csv"></i> CSV
+                    </a>
+                    <a href="{% url 'export_hiring_report' %}?format=json" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-code"></i> JSON
+                    </a>
+                </div>
+            </div>
+            
+            <!-- EDA Summary -->
+            <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-chart-line" style="color: white;"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600;">Full EDA Report</h4>
+                        <p style="margin: 0; font-size: 0.8rem; color: #6b7280;">All Analytics Data</p>
+                    </div>
+                </div>
+                <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1rem;">
+                    Complete EDA with skill trends, funnel, velocity, and job performance data.
+                </p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'export_eda_json' %}" class="btn btn-sm btn-success">
+                        <i class="fas fa-code"></i> JSON
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Scheduled Reports -->
+            <div style="border: 1px solid #e5e7eb; border-radius: 10px; padding: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-clock" style="color: white;"></i>
+                    </div>
+                    <div>
+                        <h4 style="margin: 0; font-size: 1rem; font-weight: 600;">Scheduled Reports</h4>
+                        <p style="margin: 0; font-size: 0.8rem; color: #6b7280;">Automated Delivery</p>
+                    </div>
+                </div>
+                <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 1rem;">
+                    Set up automated daily, weekly, or monthly reports delivered via email.
+                </p>
+                <div style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'scheduled_reports_list' %}" class="btn btn-sm btn-warning">
+                        <i class="fas fa-cog"></i> Configure
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Exports -->
+{% if recent_exports %}
+<div class="card">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+        <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-history" style="color: #6b7280;"></i> Recent Exports
+        </h3>
+    </div>
+    <div style="padding: 0;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Report Type</th>
+                    <th>Format</th>
+                    <th>Size</th>
+                    <th>Date Range</th>
+                    <th>Exported</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for export in recent_exports %}
+                <tr>
+                    <td>
+                        <span class="badge badge-secondary">{{ export.get_report_type_display }}</span>
+                    </td>
+                    <td>
+                        <span class="badge {% if export.format == 'CSV' %}badge-primary{% else %}badge-info{% endif %}">
+                            {{ export.format }}
+                        </span>
+                    </td>
+                    <td>{{ export.file_size|filesizeformat }}</td>
+                    <td>
+                        {% if export.date_from and export.date_to %}
+                        {{ export.date_from|date:"M d" }} - {{ export.date_to|date:"M d, Y" }}
+                        {% else %}
+                        All time
+                        {% endif %}
+                    </td>
+                    <td>{{ export.created_at|date:"M d, Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

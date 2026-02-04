@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Feedback Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-comment-alt me-2"></i>Interview Feedback
+                    </h4>
+                    <span class="badge fs-6 {% if feedback.recommendation == 'STRONG_YES' %}bg-success{% elif feedback.recommendation == 'YES' %}bg-info{% elif feedback.recommendation == 'MAYBE' %}bg-warning text-dark{% elif feedback.recommendation == 'NO' %}bg-secondary{% else %}bg-danger{% endif %}">
+                        {{ feedback.get_recommendation_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Meta Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Interviewer:</strong> {{ feedback.interviewer.get_full_name }}</p>
+                            <p class="mb-1"><strong>Candidate:</strong> {{ feedback.interview.application.candidate.full_name }}</p>
+                            <p class="mb-0"><strong>Position:</strong> {{ feedback.interview.application.job.title }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Interview Round:</strong> {{ feedback.interview.round_number }}</p>
+                            <p class="mb-1"><strong>Interview Type:</strong> {{ feedback.interview.get_interview_type_display }}</p>
+                            <p class="mb-0"><strong>Submitted:</strong> {{ feedback.submitted_at|date:"M d, Y g:i A" }}</p>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Ratings -->
+                    <h5 class="mb-3">Ratings</h5>
+                    <div class="row mb-4">
+                        <div class="col-md-4 text-center mb-3">
+                            <div class="display-4 {% if feedback.overall_rating >= 4 %}text-success{% elif feedback.overall_rating >= 3 %}text-warning{% else %}text-danger{% endif %}">
+                                {{ feedback.overall_rating }}<small class="fs-5">/5</small>
+                            </div>
+                            <p class="text-muted mb-0">Overall Rating</p>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="row">
+                                {% if feedback.technical_skills %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Technical Skills</span>
+                                        <span class="badge bg-secondary">{{ feedback.technical_skills }}/5</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ feedback.technical_skills|multiply:20 }}%"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if feedback.communication %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Communication</span>
+                                        <span class="badge bg-secondary">{{ feedback.communication }}/5</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ feedback.communication|multiply:20 }}%"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if feedback.problem_solving %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Problem Solving</span>
+                                        <span class="badge bg-secondary">{{ feedback.problem_solving }}/5</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ feedback.problem_solving|multiply:20 }}%"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if feedback.cultural_fit %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Cultural Fit</span>
+                                        <span class="badge bg-secondary">{{ feedback.cultural_fit }}/5</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ feedback.cultural_fit|multiply:20 }}%"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                                {% if feedback.experience_relevance %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span>Experience Relevance</span>
+                                        <span class="badge bg-secondary">{{ feedback.experience_relevance }}/5</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" style="width: {{ feedback.experience_relevance|multiply:20 }}%"></div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Detailed Feedback -->
+                    {% if feedback.strengths %}
+                    <div class="mb-4">
+                        <h5 class="text-success"><i class="fas fa-plus-circle me-2"></i>Key Strengths</h5>
+                        <p class="ms-4">{{ feedback.strengths|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if feedback.weaknesses %}
+                    <div class="mb-4">
+                        <h5 class="text-warning"><i class="fas fa-minus-circle me-2"></i>Areas for Improvement</h5>
+                        <p class="ms-4">{{ feedback.weaknesses|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if feedback.notes %}
+                    <div class="mb-4">
+                        <h5><i class="fas fa-sticky-note me-2"></i>Additional Notes</h5>
+                        <p class="ms-4">{{ feedback.notes|linebreaks }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if feedback.is_private %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-lock me-2"></i>This feedback is marked as private and is only visible to HR/Admin.
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <a href="{% url 'interview_detail' feedback.interview.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Back to Interview
+                    </a>
+                    {% if request.user == feedback.interviewer %}
+                    <a href="{% url 'interview_feedback_submit' feedback.interview.pk %}" class="btn btn-primary">
+                        <i class="fas fa-edit me-1"></i> Edit Feedback
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,380 @@
+{% extends 'base.html' %}
+{% load analytics_filters %}
+
+{% block title %}EDA Analytics - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fas fa-chart-line" style="color: #667eea;"></i> EDA Analytics</h1>
+        <p class="page-subtitle">Exploratory Data Analysis - Skill Trends, Funnel Analysis, Hiring Velocity</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <a href="{% url 'export_data' %}" class="btn btn-secondary">
+            <i class="fas fa-download"></i> Export Data
+        </a>
+        <a href="{% url 'scheduled_reports_list' %}" class="btn btn-primary">
+            <i class="fas fa-clock"></i> Scheduled Reports
+        </a>
+    </div>
+</div>
+
+<!-- Date Filter -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="padding: 1rem 1.5rem;">
+        <form method="get" style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+            <div>
+                <label class="form-label">Date From</label>
+                <input type="date" name="date_from" class="form-control" value="{{ date_from|date:'Y-m-d' }}">
+            </div>
+            <div>
+                <label class="form-label">Date To</label>
+                <input type="date" name="date_to" class="form-control" value="{{ date_to|date:'Y-m-d' }}">
+            </div>
+            <div>
+                <label class="form-label">Job Filter</label>
+                <select name="job" class="form-control">
+                    <option value="">All Jobs</option>
+                    {% for job in jobs %}
+                    <option value="{{ job.pk }}" {% if selected_job == job.pk|stringformat:"s" %}selected{% endif %}>{{ job.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply Filters</button>
+            <a href="{% url 'eda_dashboard' %}" class="btn btn-secondary">Reset</a>
+        </form>
+    </div>
+</div>
+
+{% if not pandas_available %}
+<div class="alert alert-warning" style="margin-bottom: 1.5rem;">
+    <i class="fas fa-exclamation-triangle"></i> 
+    <strong>Note:</strong> Pandas and Matplotlib are not installed. Charts will not be generated. 
+    Install them with: <code>pip install pandas matplotlib</code>
+</div>
+{% endif %}
+
+<!-- Key Metrics Summary -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem;">
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #667eea;">{{ stage_funnel.total_applications }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Total Applications</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #10b981;">{{ stage_funnel.hired_count }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Total Hired</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #f59e0b;">{{ hiring_velocity.avg_time_to_hire }} days</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Avg. Time to Hire</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #8b5cf6;">{{ stage_funnel.overall_conversion }}%</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Conversion Rate</div>
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    
+    <!-- Skill Trends -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-code" style="color: #667eea;"></i> Top In-Demand Skills
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            {% if charts.skill_trends %}
+            <img src="{{ charts.skill_trends }}" alt="Skill Trends Chart" style="width: 100%; height: auto;">
+            {% else %}
+            <table class="table" style="margin: 0;">
+                <thead>
+                    <tr><th>Skill</th><th>Demand</th></tr>
+                </thead>
+                <tbody>
+                    {% for skill in skill_trends.top_demanded|slice:":10" %}
+                    <tr>
+                        <td><span class="badge badge-primary">{{ skill.skill }}</span></td>
+                        <td style="font-weight: 600;">{{ skill.count }} jobs</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2" class="text-muted">No skill data available</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Skill Gap Analysis -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-balance-scale" style="color: #dc2626;"></i> Skill Gap Analysis
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            {% if charts.skill_gap %}
+            <img src="{{ charts.skill_gap }}" alt="Skill Gap Chart" style="width: 100%; height: auto;">
+            {% else %}
+            <table class="table" style="margin: 0;">
+                <thead>
+                    <tr><th>Skill</th><th>Demand</th><th>Supply</th><th>Gap</th></tr>
+                </thead>
+                <tbody>
+                    {% for gap in skill_trends.skill_gaps|slice:":8" %}
+                    <tr>
+                        <td><span class="badge badge-secondary">{{ gap.skill }}</span></td>
+                        <td>{{ gap.demand }}</td>
+                        <td>{{ gap.supply }}</td>
+                        <td>
+                            {% if gap.gap > 0 %}
+                            <span style="color: #dc2626;">-{{ gap.gap }}</span>
+                            {% else %}
+                            <span style="color: #10b981;">+{{ gap.gap|abs }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-muted">No gap data available</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Hiring Funnel -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+        <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-filter" style="color: #10b981;"></i> Hiring Funnel Analysis
+        </h3>
+    </div>
+    <div style="padding: 1.5rem;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+            {% if charts.funnel %}
+            <div>
+                <img src="{{ charts.funnel }}" alt="Funnel Chart" style="width: 100%; height: auto;">
+            </div>
+            {% endif %}
+            <div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Stage</th>
+                            <th>Count</th>
+                            <th>% of Total</th>
+                            <th>Conversion</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stage in stage_funnel.funnel %}
+                        <tr>
+                            <td>
+                                <span class="badge 
+                                    {% if stage.status == 'NEW' %}badge-info
+                                    {% elif stage.status == 'SCREENING' %}badge-warning
+                                    {% elif stage.status == 'INTERVIEW' %}badge-primary
+                                    {% elif stage.status == 'OFFER' %}badge-secondary
+                                    {% elif stage.status == 'HIRED' %}badge-success
+                                    {% endif %}">{{ stage.stage }}</span>
+                            </td>
+                            <td style="font-weight: 600;">{{ stage.count }}</td>
+                            <td>{{ stage.percentage }}%</td>
+                            <td>
+                                {% if stage.conversion_rate %}
+                                <span style="color: {% if stage.conversion_rate >= 50 %}#10b981{% elif stage.conversion_rate >= 25 %}#f59e0b{% else %}#dc2626{% endif %};">
+                                    {{ stage.conversion_rate }}%
+                                </span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                
+                {% if stage_funnel.rejected_count > 0 %}
+                <div style="margin-top: 1rem; padding: 1rem; background: #fef2f2; border-radius: 8px;">
+                    <strong style="color: #dc2626;">{{ stage_funnel.rejected_count }}</strong> applications rejected
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hiring Velocity -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    
+    <!-- Weekly Applications Trend -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-chart-area" style="color: #8b5cf6;"></i> Weekly Application Trends
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            {% if charts.weekly_apps %}
+            <img src="{{ charts.weekly_apps }}" alt="Weekly Applications" style="width: 100%; height: auto;">
+            {% else %}
+            <div class="text-muted">Chart requires Pandas/Matplotlib</div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Time to Hire Distribution -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-stopwatch" style="color: #f59e0b;"></i> Time to Hire Distribution
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            {% if charts.time_to_hire %}
+            <img src="{{ charts.time_to_hire }}" alt="Time to Hire" style="width: 100%; height: auto;">
+            {% else %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div style="background: #eff6ff; padding: 1rem; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #2563eb;">{{ hiring_velocity.avg_time_to_hire }}</div>
+                    <div style="font-size: 0.8rem; color: #1d4ed8;">Avg Days to Hire</div>
+                </div>
+                <div style="background: #f0fdf4; padding: 1rem; border-radius: 8px; text-align: center;">
+                    <div style="font-size: 1.5rem; font-weight: 700; color: #16a34a;">{{ hiring_velocity.total_hired }}</div>
+                    <div style="font-size: 0.8rem; color: #15803d;">Total Hired</div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Hiring by Department -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-building" style="color: #10b981;"></i> Hiring by Department
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            {% if charts.dept_hiring %}
+            <img src="{{ charts.dept_hiring }}" alt="Hiring by Department" style="width: 100%; height: auto;">
+            {% else %}
+            <table class="table" style="margin: 0;">
+                <thead>
+                    <tr><th>Department</th><th>Hired</th></tr>
+                </thead>
+                <tbody>
+                    {% for dept in hiring_velocity.hiring_by_department %}
+                    <tr>
+                        <td>{{ dept.job__department|default:"Unspecified" }}</td>
+                        <td style="font-weight: 600;">{{ dept.count }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2" class="text-muted">No data available</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Hiring Metrics -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-tachometer-alt" style="color: #dc2626;"></i> Hiring Velocity Metrics
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div style="background: #fef3c7; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #d97706; margin: 0;">{{ hiring_velocity.avg_time_to_hire }}</p>
+                    <p style="font-size: 0.8rem; color: #92400e; margin: 0;">Avg Days to Hire</p>
+                </div>
+                <div style="background: #dbeafe; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #2563eb; margin: 0;">{{ hiring_velocity.total_interviews }}</p>
+                    <p style="font-size: 0.8rem; color: #1d4ed8; margin: 0;">Total Interviews</p>
+                </div>
+                <div style="background: #d1fae5; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #059669; margin: 0;">{{ hiring_velocity.interview_to_offer_ratio }}%</p>
+                    <p style="font-size: 0.8rem; color: #047857; margin: 0;">Interview → Offer</p>
+                </div>
+                <div style="background: #ede9fe; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #7c3aed; margin: 0;">{{ hiring_velocity.total_hired }}</p>
+                    <p style="font-size: 0.8rem; color: #6d28d9; margin: 0;">Total Hired</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Job Performance Table -->
+<div class="card">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem; margin: 0;">
+            <i class="fas fa-briefcase" style="color: #f59e0b;"></i> Job Performance
+        </h3>
+        <span class="badge badge-secondary">{{ job_performance.total_jobs }} Jobs</span>
+    </div>
+    <div style="padding: 0; overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Job Title</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Applications</th>
+                    <th>Interviewed</th>
+                    <th>Hired</th>
+                    <th>Conversion</th>
+                    <th>Days Open</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in job_performance.top_by_applications %}
+                <tr>
+                    <td><a href="{% url 'job_detail' job.id %}">{{ job.title }}</a></td>
+                    <td>{{ job.department }}</td>
+                    <td>
+                        <span class="badge {% if job.status == 'OPEN' %}badge-success{% elif job.status == 'CLOSED' %}badge-danger{% else %}badge-secondary{% endif %}">
+                            {{ job.status }}
+                        </span>
+                    </td>
+                    <td style="font-weight: 600;">{{ job.applications }}</td>
+                    <td>{{ job.interviewed }}</td>
+                    <td>{{ job.hired }}</td>
+                    <td>
+                        <span style="color: {% if job.conversion_rate >= 10 %}#10b981{% elif job.conversion_rate >= 5 %}#f59e0b{% else %}#dc2626{% endif %}; font-weight: 600;">
+                            {{ job.conversion_rate }}%
+                        </span>
+                    </td>
+                    <td>{{ job.days_open|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted">No job data available</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Export Actions -->
+<div style="margin-top: 2rem; padding: 1.5rem; background: #f9fafb; border-radius: 12px; display: flex; gap: 1rem; align-items: center;">
+    <span style="font-weight: 600; color: #374151;"><i class="fas fa-download"></i> Quick Export:</span>
+    <a href="{% url 'export_eda_json' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}" class="btn btn-sm btn-secondary">
+        <i class="fas fa-code"></i> EDA JSON
+    </a>
+    <a href="{% url 'export_hiring_report' %}?format=csv&date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}" class="btn btn-sm btn-primary">
+        <i class="fas fa-file-csv"></i> Hiring Report CSV
+    </a>
+    <a href="{% url 'export_applications' %}?format=csv" class="btn btn-sm btn-success">
+        <i class="fas fa-file-export"></i> Applications CSV
+    </a>
+</div>
+{% endblock %}

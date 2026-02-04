@@ -1,0 +1,391 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}ATS Analysis - {{ analysis.job.title }} - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'ats_analysis_list' %}" style="color: #6b7280; text-decoration: none; font-size: 0.875rem;">
+            <i class="fas fa-arrow-left"></i> Back to ATS Analyses
+        </a>
+        <h1 class="page-title" style="margin-top: 0.5rem;">
+            <i class="fas fa-robot"></i> ATS Analysis Results
+        </h1>
+        <p style="color: #6b7280; margin-top: 0.25rem;">
+            {{ analysis.job.title }} &bull; {{ analysis.created_at|date:"M d, Y H:i" }}
+        </p>
+    </div>
+    <div>
+        <button type="button" class="btn btn-success" onclick="document.getElementById('bulkScheduleForm').submit();">
+            <i class="fas fa-calendar-plus"></i> Bulk Schedule All
+        </button>
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #3b82f6;">{{ analysis.processed_applications }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Total Analyzed</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #10b981;">{{ stats.strong_matches }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Strong Matches</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #22c55e;">{{ stats.good_matches }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Good Matches</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #f59e0b;">{{ stats.potential }}</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Potential</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; {% if stats.avg_score >= 70 %}color: #10b981;{% elif stats.avg_score >= 50 %}color: #f59e0b;{% else %}color: #6b7280;{% endif %}">
+            {{ stats.avg_score|floatformat:1 }}%
+        </div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Average Score</div>
+    </div>
+</div>
+
+<!-- Job Requirements Summary -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1.5rem;">
+    <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-briefcase"></i> Job Requirements</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+        <div>
+            <div style="font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Required Skills</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for skill in analysis.job.skills_list %}
+                <span style="background: #e0e7ff; color: #4338ca; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem;">{{ skill }}</span>
+                {% empty %}
+                <span style="color: #9ca3af;">No specific skills listed</span>
+                {% endfor %}
+            </div>
+        </div>
+        <div>
+            <div style="font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Experience Required</div>
+            <div style="color: #6b7280;">{{ analysis.job.experience_range }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; color: #374151; margin-bottom: 0.5rem;">Experience Level</div>
+            <div style="color: #6b7280;">{{ analysis.job.get_experience_level_display }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" action="">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 1; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Filter by Recommendation</label>
+                <select name="recommendation" class="form-control">
+                    <option value="">Qualified Only (Default)</option>
+                    {% for value, label in recommendation_choices %}
+                    <option value="{{ value }}" {% if request.GET.recommendation == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Sort By</label>
+                <select name="sort" class="form-control">
+                    <option value="-overall_score" {% if request.GET.sort == '-overall_score' or not request.GET.sort %}selected{% endif %}>Highest Score First</option>
+                    <option value="overall_score" {% if request.GET.sort == 'overall_score' %}selected{% endif %}>Lowest Score First</option>
+                    <option value="-skills_score" {% if request.GET.sort == '-skills_score' %}selected{% endif %}>Skills Score (High to Low)</option>
+                    <option value="-experience_score" {% if request.GET.sort == '-experience_score' %}selected{% endif %}>Experience Score (High to Low)</option>
+                    <option value="application__candidate__first_name" {% if request.GET.sort == 'application__candidate__first_name' %}selected{% endif %}>Name (A-Z)</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply</button>
+                <a href="{% url 'ats_analysis_detail' analysis.pk %}" class="btn btn-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Results Table -->
+<div class="card">
+    <div style="padding: 1rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0;">
+            <i class="fas fa-list"></i> Qualified Candidates ({{ results|length }})
+        </h3>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+            {% if rejected_count > 0 or stats.not_recommended > 0 %}
+            <span style="color: #6b7280; font-size: 0.875rem;">
+                <i class="fas fa-info-circle"></i> 
+                {% if rejected_count > 0 %}{{ rejected_count }} rejected{% endif %}
+                {% if rejected_count > 0 and stats.not_recommended > 0 %}, {% endif %}
+                {% if stats.not_recommended > 0 %}{{ stats.not_recommended }} below threshold{% endif %}
+                (hidden)
+            </span>
+            {% endif %}
+        </div>
+    </div>
+    {% if results %}
+    <form id="bulkScheduleForm" method="post" action="{% url 'bulk_schedule_form' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="schedule">
+        <input type="hidden" name="analysis_id" value="{{ analysis.pk }}">\n        
+        <!-- Bulk Actions Bar -->
+        <div style="padding: 0.75rem 1.5rem; background: #f9fafb; border-bottom: 1px solid #e5e7eb; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)">
+                <span style="font-size: 0.875rem; font-weight: 500;">Select All</span>
+            </label>
+            <span id="selectedCount" style="color: #6b7280; font-size: 0.875rem;">0 selected</span>
+            <button type="submit" class="btn btn-success btn-sm" id="scheduleSelectedBtn" disabled>
+                <i class="fas fa-calendar-plus"></i> Schedule Selected
+            </button>
+        </div>
+        
+        <table class="table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;"></th>
+                    <th style="width: 50px;">#</th>
+                    <th>Candidate</th>
+                    <th>Overall Score</th>
+                    <th>Skills</th>
+                    <th>Experience</th>
+                    <th>Education</th>
+                    <th>Recommendation</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in results %}
+                <tr>
+                    <td>
+                        <input type="checkbox" name="application_ids" value="{{ result.application.pk }}" 
+                               class="candidate-checkbox" onchange="updateSelectedCount()">
+                    </td>
+                    <td style="font-weight: 500; color: #6b7280;">{{ forloop.counter }}</td>
+                    <td>
+                        <a href="{% url 'candidate_detail' result.application.candidate.pk %}" style="font-weight: 500;">
+                            {{ result.application.candidate.full_name }}
+                        </a>
+                        <div style="font-size: 0.875rem; color: #6b7280;">{{ result.application.candidate.email }}</div>
+                    </td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <div style="width: 60px; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+                                <div style="width: {{ result.overall_score }}%; height: 100%; background: {% if result.overall_score >= 80 %}#10b981{% elif result.overall_score >= 65 %}#22c55e{% elif result.overall_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+                            </div>
+                            <span style="font-weight: 600; color: {% if result.overall_score >= 80 %}#10b981{% elif result.overall_score >= 65 %}#22c55e{% elif result.overall_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};">
+                                {{ result.overall_score|floatformat:0 }}%
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <span style="font-weight: 500;">{{ result.skills_score|floatformat:0 }}%</span>
+                        <div style="font-size: 0.75rem; color: #6b7280;">
+                            {{ result.matched_skills|length }}/{{ result.matched_skills|length|add:result.missing_skills|length }} skills
+                        </div>
+                    </td>
+                    <td>
+                        <span style="font-weight: 500;">{{ result.experience_score|floatformat:0 }}%</span>
+                    </td>
+                    <td>
+                        <span style="font-weight: 500;">{{ result.education_score|floatformat:0 }}%</span>
+                    </td>
+                    <td>
+                        {% if result.recommendation == 'strong_match' %}
+                        <span class="badge badge-success"><i class="fas fa-star"></i> Strong Match</span>
+                        {% elif result.recommendation == 'good_match' %}
+                        <span class="badge" style="background: #22c55e; color: white;"><i class="fas fa-check"></i> Good Match</span>
+                        {% elif result.recommendation == 'potential' %}
+                        <span class="badge badge-warning"><i class="fas fa-question"></i> Potential</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'ats_result_detail' result.pk %}" class="btn btn-sm btn-secondary" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{% url 'application_detail' result.application.pk %}" class="btn btn-sm btn-primary" title="View Application">
+                            <i class="fas fa-file-alt"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-success" title="Schedule Interview"
+                                onclick="openQuickScheduleModal({{ result.application.pk }}, '{{ result.application.candidate.full_name|escapejs }}')">
+                            <i class="fas fa-calendar-plus"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </form>
+    
+    <!-- Quick Actions Summary -->
+    <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid #e5e7eb;">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+            <span style="color: #6b7280; font-size: 0.875rem;"><i class="fas fa-info-circle"></i> Quick Actions:</span>
+            <button type="submit" form="bulkScheduleForm" class="btn btn-sm btn-success">
+                <i class="fas fa-calendar-plus"></i> Schedule All Qualified ({{ qualified_results|length }})
+            </button>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-search" style="font-size: 3rem; color: #d1d5db; margin-bottom: 1rem;"></i>
+        <h3>No Qualified Candidates Found</h3>
+        <p>No candidates meet the qualification criteria for this position.</p>
+    </div>
+    {% endif %}
+</div>
+
+{% if analysis.error_message %}
+<div class="card" style="margin-top: 1.5rem; padding: 1.5rem; border-left: 4px solid #f59e0b;">
+    <h4 style="color: #92400e; margin-bottom: 0.5rem;"><i class="fas fa-exclamation-triangle"></i> Processing Notes</h4>
+    <pre style="white-space: pre-wrap; color: #6b7280; font-size: 0.875rem; margin: 0;">{{ analysis.error_message }}</pre>
+</div>
+{% endif %}
+
+<script>
+function toggleSelectAll(checkbox) {
+    const checkboxes = document.querySelectorAll('.candidate-checkbox');
+    checkboxes.forEach(cb => cb.checked = checkbox.checked);
+    updateSelectedCount();
+}
+
+function updateSelectedCount() {
+    const checkboxes = document.querySelectorAll('.candidate-checkbox:checked');
+    const count = checkboxes.length;
+    document.getElementById('selectedCount').textContent = count + ' selected';
+    document.getElementById('scheduleSelectedBtn').disabled = count === 0;
+    
+    // Update select all checkbox state
+    const allCheckboxes = document.querySelectorAll('.candidate-checkbox');
+    const selectAllCheckbox = document.getElementById('selectAll');
+    selectAllCheckbox.checked = count === allCheckboxes.length && count > 0;
+    selectAllCheckbox.indeterminate = count > 0 && count < allCheckboxes.length;
+}
+
+// Quick Schedule Modal Functions
+function openQuickScheduleModal(applicationId, candidateName) {
+    document.getElementById('quickScheduleAppId').value = applicationId;
+    document.getElementById('quickScheduleCandidateName').textContent = candidateName;
+    
+    // Set default date to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('quickScheduleDate').value = tomorrow.toISOString().split('T')[0];
+    document.getElementById('quickScheduleDate').min = new Date().toISOString().split('T')[0];
+    
+    document.getElementById('quickScheduleModal').style.display = 'flex';
+}
+
+function closeQuickScheduleModal() {
+    document.getElementById('quickScheduleModal').style.display = 'none';
+}
+
+function submitQuickSchedule() {
+    const form = document.getElementById('quickScheduleForm');
+    const formData = new FormData(form);
+    
+    const submitBtn = document.getElementById('quickScheduleSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Scheduling...';
+    
+    fetch('{% url "quick_schedule_interview" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-calendar-check"></i> Schedule Interview';
+        
+        if (data.success) {
+            closeQuickScheduleModal();
+            // Show success message and reload
+            alert('Interview scheduled successfully for ' + data.candidate_name + '!');
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-calendar-check"></i> Schedule Interview';
+        alert('Error: ' + error.message);
+    });
+}
+
+// Close modal on outside click
+document.getElementById('quickScheduleModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeQuickScheduleModal();
+    }
+});
+</script>
+
+<!-- Quick Schedule Interview Modal -->
+<div id="quickScheduleModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="card" style="width: 100%; max-width: 550px; margin: 2rem;">
+        <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="margin: 0;"><i class="fas fa-calendar-plus text-success"></i> Schedule Interview</h3>
+            <p style="color: #6b7280; margin: 0.25rem 0 0; font-size: 0.875rem;">
+                Scheduling for: <strong id="quickScheduleCandidateName"></strong>
+            </p>
+        </div>
+        <form id="quickScheduleForm" onsubmit="event.preventDefault(); submitQuickSchedule();">
+            <input type="hidden" name="application_id" id="quickScheduleAppId">
+            <div style="padding: 1.5rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div>
+                        <label class="form-label">Interview Type *</label>
+                        <select name="interview_type" class="form-control" required>
+                            <option value="VIDEO">Video Call</option>
+                            <option value="PHONE">Phone Call</option>
+                            <option value="IN_PERSON">In-Person</option>
+                            <option value="TECHNICAL">Technical</option>
+                            <option value="PANEL">Panel Interview</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Duration *</label>
+                        <select name="duration" class="form-control" required>
+                            <option value="30">30 minutes</option>
+                            <option value="45">45 minutes</option>
+                            <option value="60" selected>60 minutes</option>
+                            <option value="90">90 minutes</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Date *</label>
+                        <input type="date" name="scheduled_date" id="quickScheduleDate" class="form-control" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Time *</label>
+                        <input type="time" name="scheduled_time" class="form-control" value="10:00" required>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label class="form-label">Primary Interviewer *</label>
+                        <select name="primary_interviewer" class="form-control" required>
+                            <option value="">Select interviewer...</option>
+                            {% for user in interviewers %}
+                            <option value="{{ user.pk }}">{{ user.get_full_name|default:user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label class="form-label">Location / Meeting Link</label>
+                        <input type="text" name="location" class="form-control" placeholder="e.g., Conference Room A or Zoom link">
+                    </div>
+                </div>
+            </div>
+            <div style="padding: 1rem 1.5rem; background: #f9fafb; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button type="button" class="btn btn-secondary" onclick="closeQuickScheduleModal()">Cancel</button>
+                <button type="submit" class="btn btn-success" id="quickScheduleSubmitBtn">
+                    <i class="fas fa-calendar-check"></i> Schedule Interview
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

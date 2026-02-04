@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}My Profile - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">My Profile</h1>
+        <p class="page-subtitle">Manage your account settings and preferences</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <!-- Profile Card -->
+        <div class="card">
+            <div class="card-body text-center py-4">
+                <div class="profile-avatar-large mx-auto mb-3">
+                    {% if user_obj.avatar %}
+                        <img src="{{ user_obj.avatar.url }}" alt="Avatar" class="avatar-img">
+                    {% else %}
+                        {{ user_obj.username|slice:":1"|upper }}
+                    {% endif %}
+                </div>
+                <h4 class="mb-1">{{ user_obj.get_full_name|default:user_obj.username }}</h4>
+                <p class="text-muted mb-2">{{ user_obj.email }}</p>
+                <span class="badge-role badge-{{ user_obj.role|lower }}">{{ user_obj.get_role_display }}</span>
+                
+                <hr class="my-3">
+                
+                <div class="profile-info-item">
+                    <i class="fas fa-calendar text-muted"></i>
+                    <span>Joined {{ user_obj.date_joined|date:"F d, Y" }}</span>
+                </div>
+                {% if user_obj.last_login %}
+                <div class="profile-info-item">
+                    <i class="fas fa-clock text-muted"></i>
+                    <span>Last login {{ user_obj.last_login|timesince }} ago</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <!-- Edit Profile Form -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-user-edit me-2"></i>Edit Profile
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Personal Information -->
+                    <h6 class="text-muted mb-3">Personal Information</h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" name="first_name" class="form-control" 
+                                   value="{{ user_obj.first_name }}" placeholder="Enter first name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" class="form-control" 
+                                   value="{{ user_obj.last_name }}" placeholder="Enter last name">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email Address</label>
+                            <input type="email" name="email" class="form-control" 
+                                   value="{{ user_obj.email }}" placeholder="Enter email address" required>
+                            <small class="text-muted">Your email is used for notifications and account recovery</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="phone" class="form-control" 
+                                   value="{{ user_obj.phone }}" placeholder="Enter phone number">
+                        </div>
+                    </div>
+                    
+                    <!-- Avatar Upload -->
+                    <h6 class="text-muted mb-3">Profile Picture</h6>
+                    <div class="mb-4">
+                        <label class="form-label">Avatar</label>
+                        <input type="file" name="avatar" class="form-control" accept="image/*">
+                        <small class="text-muted">Upload a profile picture (JPG, PNG, max 2MB)</small>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <!-- Password Change -->
+                    <h6 class="text-muted mb-3">Change Password</h6>
+                    <p class="text-muted small mb-3">Leave blank if you don't want to change your password</p>
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Current Password</label>
+                            <input type="password" name="current_password" class="form-control" 
+                                   placeholder="Enter current password">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">New Password</label>
+                            <input type="password" name="new_password" class="form-control" 
+                                   placeholder="Enter new password">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Confirm New Password</label>
+                            <input type="password" name="confirm_password" class="form-control" 
+                                   placeholder="Confirm new password">
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <!-- Account Info (Read-only) -->
+                    <h6 class="text-muted mb-3">Account Information</h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Username</label>
+                            <input type="text" class="form-control" value="{{ user_obj.username }}" disabled>
+                            <small class="text-muted">Username cannot be changed</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Role</label>
+                            <input type="text" class="form-control" value="{{ user_obj.get_role_display }}" disabled>
+                            <small class="text-muted">Contact an administrator to change your role</small>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% if user.role == 'ADMIN' %}{% url 'admin_dashboard' %}{% else %}{% url 'hr_dashboard' %}{% endif %}" 
+                           class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.profile-avatar-large {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 2.5rem;
+    font-weight: 600;
+    overflow: hidden;
+}
+
+.profile-avatar-large .avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-info-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    color: #6b7280;
+}
+
+.badge-role {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.badge-admin {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.badge-hr {
+    background: rgba(102, 126, 234, 0.1);
+    color: #667eea;
+}
+
+.badge-recruiter {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+}
+
+.badge-hiring_manager {
+    background: rgba(245, 158, 11, 0.1);
+    color: #f59e0b;
+}
+
+.badge-viewer {
+    background: rgba(107, 114, 128, 0.1);
+    color: #6b7280;
+}
+
+.form-label {
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 0.5rem;
+}
+
+.form-control {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 0.65rem 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-control:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.form-control:disabled {
+    background-color: #f9fafb;
+    cursor: not-allowed;
+}
+</style>
+{% endblock %}

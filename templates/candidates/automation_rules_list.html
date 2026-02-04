@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Automation Rules - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2><i class="fas fa-magic me-2"></i>Interview Automation Rules</h2>
+            <p class="text-muted">Automatically move candidates through the pipeline based on interview feedback</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{% url 'automation_rule_create' %}" class="btn btn-success">
+                <i class="fas fa-plus me-1"></i> Create Rule
+            </a>
+        </div>
+    </div>
+    
+    <!-- Info Alert -->
+    <div class="alert alert-info mb-4">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>How it works:</strong> When all interviewers submit their feedback for an interview, 
+        the system checks these rules in priority order and applies the first matching rule's action.
+    </div>
+    
+    <!-- Rules List -->
+    <div class="card">
+        <div class="card-body p-0">
+            {% if rules %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="50">Priority</th>
+                            <th>Rule Name</th>
+                            <th>Trigger Condition</th>
+                            <th>Action</th>
+                            <th>Interview Type</th>
+                            <th width="80">Status</th>
+                            <th width="100">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rule in rules %}
+                        <tr class="{% if not rule.is_active %}table-secondary{% endif %}">
+                            <td>
+                                <span class="badge bg-secondary">{{ rule.priority }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ rule.name }}</strong>
+                                {% if rule.description %}
+                                <br><small class="text-muted">{{ rule.description|truncatechars:50 }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ rule.get_trigger_type_display }}</span>
+                                {% if rule.threshold_value %}
+                                <span class="badge bg-secondary">≥ {{ rule.threshold_value }}</span>
+                                {% endif %}
+                                {% if rule.min_round > 1 %}
+                                <br><small class="text-muted">Min round: {{ rule.min_round }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if rule.action_type == 'UPDATE_STATUS' %}
+                                <span class="badge bg-warning text-dark">Set status: {{ rule.target_status }}</span>
+                                {% elif rule.action_type == 'NOTIFY_HR' %}
+                                <span class="badge bg-secondary">Notify HR</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ rule.get_action_type_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if rule.interview_type %}
+                                <span class="badge bg-outline-secondary">{{ rule.get_interview_type_display }}</span>
+                                {% else %}
+                                <span class="text-muted">All types</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if rule.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'automation_rule_update' rule.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-robot fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No automation rules configured yet.</p>
+                <a href="{% url 'automation_rule_create' %}" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i> Create Your First Rule
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Example Rules -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Example Rules</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <h6 class="text-success"><i class="fas fa-check-circle me-1"></i>Auto-Advance Top Candidates</h6>
+                            <p class="small mb-0">
+                                <strong>Trigger:</strong> All feedback positive (4+)<br>
+                                <strong>Action:</strong> Set status to "Offer"<br>
+                                <strong>Type:</strong> Final Round only
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <h6 class="text-danger"><i class="fas fa-times-circle me-1"></i>Auto-Reject Poor Performers</h6>
+                            <p class="small mb-0">
+                                <strong>Trigger:</strong> Any Strong No recommendation<br>
+                                <strong>Action:</strong> Update status to Rejected<br>
+                                <strong>Type:</strong> All interview types
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-light h-100">
+                        <div class="card-body">
+                            <h6 class="text-warning"><i class="fas fa-bell me-1"></i>Flag Borderline Cases</h6>
+                            <p class="small mb-0">
+                                <strong>Trigger:</strong> Average rating between 2.5-3.5<br>
+                                <strong>Action:</strong> Notify HR for review<br>
+                                <strong>Type:</strong> Technical interviews
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

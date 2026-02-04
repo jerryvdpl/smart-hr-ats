@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Schedule Interview - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-calendar-plus me-2"></i>Schedule Interview
+                        {% if application %}
+                        - {{ application.candidate.full_name }}
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if not application %}
+                        <div class="mb-4">
+                            <label class="form-label">Application <span class="text-danger">*</span></label>
+                            <select name="application" class="form-select" required>
+                                <option value="">Select an application...</option>
+                                {% for app in applications %}
+                                <option value="{{ app.pk }}">
+                                    {{ app.candidate.full_name }} - {{ app.job.title }} ({{ app.get_status_display }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Interview Type <span class="text-danger">*</span></label>
+                                <select name="interview_type" class="form-select" required>
+                                    {% for value, label in type_choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Title (Optional)</label>
+                                <input type="text" name="title" class="form-control" placeholder="e.g., Technical Round 1">
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Date <span class="text-danger">*</span></label>
+                                <input type="date" name="scheduled_date" class="form-control" required 
+                                       min="{{ today|date:'Y-m-d' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Time <span class="text-danger">*</span></label>
+                                <input type="time" name="scheduled_time" class="form-control" required value="10:00">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Duration (minutes)</label>
+                                <select name="duration" class="form-select">
+                                    <option value="30">30 minutes</option>
+                                    <option value="45">45 minutes</option>
+                                    <option value="60" selected>1 hour</option>
+                                    <option value="90">1.5 hours</option>
+                                    <option value="120">2 hours</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Location / Meeting Link</label>
+                            <input type="text" name="location" class="form-control" 
+                                   placeholder="Room number, Zoom link, or phone number">
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Primary Interviewer <span class="text-danger">*</span></label>
+                                <select name="primary_interviewer" class="form-select" required>
+                                    <option value="">Select interviewer...</option>
+                                    {% for user in interviewers %}
+                                    <option value="{{ user.pk }}" {% if user == request.user %}selected{% endif %}>
+                                        {{ user.get_full_name }} ({{ user.role }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Additional Interviewers</label>
+                                <select name="additional_interviewers" class="form-select" multiple size="4">
+                                    {% for user in interviewers %}
+                                    <option value="{{ user.pk }}">{{ user.get_full_name }} ({{ user.role }})</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Hold Ctrl/Cmd to select multiple</small>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description / Agenda</label>
+                            <textarea name="description" class="form-control" rows="3" 
+                                      placeholder="Topics to cover, interview format, etc."></textarea>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Internal Notes (HR only)</label>
+                            <textarea name="internal_notes" class="form-control" rows="2" 
+                                      placeholder="Notes visible only to HR/Admin"></textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'interview_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-calendar-check me-1"></i> Schedule Interview
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

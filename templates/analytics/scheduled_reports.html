@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Scheduled Reports - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fas fa-clock" style="color: #667eea;"></i> Scheduled Reports</h1>
+        <p class="page-subtitle">Automated report generation and delivery</p>
+    </div>
+    <a href="{% url 'scheduled_report_create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Create Scheduled Report
+    </a>
+</div>
+
+{% if reports %}
+<div class="card">
+    <div style="padding: 0; overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Report Name</th>
+                    <th>Type</th>
+                    <th>Frequency</th>
+                    <th>Format</th>
+                    <th>Status</th>
+                    <th>Last Run</th>
+                    <th>Next Run</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for report in reports %}
+                <tr>
+                    <td>
+                        <strong>{{ report.name }}</strong>
+                        {% if report.created_by == request.user %}
+                        <span class="badge badge-info" style="font-size: 0.65rem;">Owner</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ report.get_report_type_display }}</span>
+                    </td>
+                    <td>
+                        {% if report.frequency == 'DAILY' %}
+                        <i class="fas fa-calendar-day" style="color: #f59e0b;"></i>
+                        {% elif report.frequency == 'WEEKLY' %}
+                        <i class="fas fa-calendar-week" style="color: #3b82f6;"></i>
+                        {% else %}
+                        <i class="fas fa-calendar-alt" style="color: #8b5cf6;"></i>
+                        {% endif %}
+                        {{ report.get_frequency_display }}
+                    </td>
+                    <td>
+                        <span class="badge {% if report.format == 'CSV' %}badge-primary{% elif report.format == 'JSON' %}badge-info{% else %}badge-danger{% endif %}">
+                            {{ report.format }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if report.is_active %}
+                        <span class="badge badge-success"><i class="fas fa-check-circle"></i> Active</span>
+                        {% else %}
+                        <span class="badge badge-secondary"><i class="fas fa-pause-circle"></i> Paused</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if report.last_run %}
+                        {{ report.last_run|date:"M d, Y H:i" }}
+                        {% else %}
+                        <span class="text-muted">Never</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if report.next_run and report.is_active %}
+                        {{ report.next_run|date:"M d, Y H:i" }}
+                        {% else %}
+                        <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 0.25rem;">
+                            <a href="{% url 'scheduled_report_run_now' report.pk %}" class="btn btn-sm btn-success" title="Run Now">
+                                <i class="fas fa-play"></i>
+                            </a>
+                            {% if report.created_by == request.user %}
+                            <a href="{% url 'scheduled_report_toggle' report.pk %}" class="btn btn-sm btn-warning" title="{% if report.is_active %}Pause{% else %}Activate{% endif %}">
+                                <i class="fas fa-{% if report.is_active %}pause{% else %}play{% endif %}"></i>
+                            </a>
+                            <a href="{% url 'scheduled_report_delete' report.pk %}" class="btn btn-sm btn-danger" title="Delete" onclick="return confirm('Delete this scheduled report?');">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div style="padding: 3rem; text-align: center;">
+        <div style="width: 80px; height: 80px; background: #f3f4f6; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+            <i class="fas fa-clock" style="font-size: 2rem; color: #9ca3af;"></i>
+        </div>
+        <h3 style="color: #374151; margin-bottom: 0.5rem;">No Scheduled Reports</h3>
+        <p style="color: #6b7280; margin-bottom: 1.5rem;">Create automated reports to be generated and delivered on a schedule.</p>
+        <a href="{% url 'scheduled_report_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Create Your First Report
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Info Section -->
+<div style="margin-top: 2rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+    <div style="background: #eff6ff; padding: 1.5rem; border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <i class="fas fa-calendar-day" style="color: #2563eb; font-size: 1.25rem;"></i>
+            <h4 style="margin: 0; font-size: 1rem; color: #1e40af;">Daily Reports</h4>
+        </div>
+        <p style="margin: 0; font-size: 0.875rem; color: #3b82f6;">
+            Get daily summaries of new applications, interviews scheduled, and hiring activity.
+        </p>
+    </div>
+    <div style="background: #f0fdf4; padding: 1.5rem; border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <i class="fas fa-calendar-week" style="color: #16a34a; font-size: 1.25rem;"></i>
+            <h4 style="margin: 0; font-size: 1rem; color: #15803d;">Weekly Reports</h4>
+        </div>
+        <p style="margin: 0; font-size: 0.875rem; color: #22c55e;">
+            Weekly digest with funnel metrics, skill trends, and hiring velocity analysis.
+        </p>
+    </div>
+    <div style="background: #fef3c7; padding: 1.5rem; border-radius: 12px;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <i class="fas fa-calendar-alt" style="color: #d97706; font-size: 1.25rem;"></i>
+            <h4 style="margin: 0; font-size: 1rem; color: #b45309;">Monthly Reports</h4>
+        </div>
+        <p style="margin: 0; font-size: 0.875rem; color: #f59e0b;">
+            Comprehensive monthly analysis with department comparisons and hiring ROI.
+        </p>
+    </div>
+</div>
+{% endblock %}

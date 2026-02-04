@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Skill Taxonomy - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Skill Taxonomy</h1>
+                    <p class="text-muted mb-0">Reference of {{ total_skills }} recognized skills across {{ categories|length }} categories</p>
+                </div>
+                <a href="{% url 'resume_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Resumes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Box -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" class="form-control" id="skillSearch" 
+                       placeholder="Search skills..." autocomplete="off">
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Cards -->
+    <div class="row">
+        {% for category, skills in taxonomy.items %}
+        <div class="col-lg-4 col-md-6 mb-4 category-card" data-category="{{ category }}">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 text-capitalize">
+                            {% if category == 'programming_languages' %}
+                                <i class="fas fa-code text-primary me-2"></i>
+                            {% elif category == 'web_frameworks' %}
+                                <i class="fas fa-globe text-info me-2"></i>
+                            {% elif category == 'databases' %}
+                                <i class="fas fa-database text-success me-2"></i>
+                            {% elif category == 'cloud_devops' %}
+                                <i class="fas fa-cloud text-warning me-2"></i>
+                            {% elif category == 'data_science_ml' %}
+                                <i class="fas fa-brain text-danger me-2"></i>
+                            {% elif category == 'soft_skills' %}
+                                <i class="fas fa-users text-secondary me-2"></i>
+                            {% elif category == 'testing' %}
+                                <i class="fas fa-vial text-purple me-2"></i>
+                            {% elif category == 'mobile' %}
+                                <i class="fas fa-mobile-alt text-dark me-2"></i>
+                            {% elif category == 'tools' %}
+                                <i class="fas fa-tools text-muted me-2"></i>
+                            {% elif category == 'apis' %}
+                                <i class="fas fa-plug text-info me-2"></i>
+                            {% else %}
+                                <i class="fas fa-tag text-secondary me-2"></i>
+                            {% endif %}
+                            {{ category|title }}
+                        </h5>
+                        <span class="badge bg-light text-dark">{{ skills|length }}</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="skill-tags">
+                        {% for skill in skills %}
+                        <span class="badge bg-light text-dark me-1 mb-1 skill-tag" 
+                              data-skill="{{ skill|lower }}">{{ skill }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Legend -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card bg-light border-0">
+                <div class="card-body py-3">
+                    <h6 class="mb-2"><i class="fas fa-info-circle me-1"></i> About Skill Taxonomy</h6>
+                    <p class="mb-0 text-muted small">
+                        The skill taxonomy is used to normalize and categorize skills extracted from resumes.
+                        Skills are matched using synonyms (e.g., "JS" matches "JavaScript") and categorized for 
+                        better matching with job requirements. This helps ensure consistent skill comparison 
+                        across different resumes and job postings.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('skillSearch');
+    const skillTags = document.querySelectorAll('.skill-tag');
+    const categoryCards = document.querySelectorAll('.category-card');
+    
+    searchInput.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        
+        if (!searchTerm) {
+            // Show all
+            skillTags.forEach(tag => tag.classList.remove('d-none'));
+            categoryCards.forEach(card => card.classList.remove('d-none'));
+            return;
+        }
+        
+        // Filter skills
+        categoryCards.forEach(card => {
+            const tags = card.querySelectorAll('.skill-tag');
+            let hasVisibleSkill = false;
+            
+            tags.forEach(tag => {
+                const skillName = tag.dataset.skill;
+                if (skillName.includes(searchTerm)) {
+                    tag.classList.remove('d-none');
+                    tag.classList.add('bg-warning', 'text-dark');
+                    hasVisibleSkill = true;
+                } else {
+                    tag.classList.add('d-none');
+                    tag.classList.remove('bg-warning');
+                }
+            });
+            
+            // Hide category if no matching skills
+            if (hasVisibleSkill) {
+                card.classList.remove('d-none');
+            } else {
+                card.classList.add('d-none');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

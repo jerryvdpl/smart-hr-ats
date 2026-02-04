@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Interviews - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2><i class="fas fa-calendar-alt me-2"></i>Interviews</h2>
+            <p class="text-muted">Manage and track all interview schedules</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{% url 'bulk_schedule_form' %}" class="btn btn-success">
+                <i class="fas fa-calendar-plus me-1"></i> Schedule Interview
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white text-center h-100">
+                <div class="card-body">
+                    <h3>{{ stats.total }}</h3>
+                    <small>Total Interviews</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white text-center h-100">
+                <div class="card-body">
+                    <h3>{{ stats.today }}</h3>
+                    <small>Today</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white text-center h-100">
+                <div class="card-body">
+                    <h3>{{ stats.upcoming }}</h3>
+                    <small>Upcoming</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark text-center h-100">
+                <div class="card-body">
+                    <h3>{{ stats.pending_feedback }}</h3>
+                    <small>Pending Feedback</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interview Table -->
+    {% if interviews %}
+    <div class="card">
+        <div class="card-body p-0">
+            <form method="post" action="{% url 'bulk_interview_action' %}">
+                {% csrf_token %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>
+                                    <input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)">
+                                </th>
+                                <th>Candidate</th>
+                                <th>Job</th>
+                                <th>Round</th>
+                                <th>Type</th>
+                                <th>Scheduled</th>
+                                <th>Interviewer</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for interview in interviews %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" name="selected_interviews" value="{{ interview.pk }}">
+                                </td>
+                                <td>
+                                    <a href="{% url 'candidate_detail' interview.application.candidate.pk %}">
+                                        {{ interview.application.candidate.full_name }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <a href="{% url 'job_detail' interview.application.job.pk %}">
+                                        {{ interview.application.job.title|truncatechars:30 }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">Round {{ interview.round_number }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ interview.get_interview_type_display }}</span>
+                                </td>
+                                <td>
+                                    {{ interview.scheduled_at|date:"M d, Y" }}<br>
+                                    <small class="text-muted">{{ interview.scheduled_at|date:"g:i A" }}</small>
+                                </td>
+                                <td>
+                                    {% if interview.primary_interviewer %}
+                                        {{ interview.primary_interviewer.get_full_name }}
+                                    {% else %}
+                                        <span class="text-muted">Not assigned</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if interview.status == "SCHEDULED" %}
+                                        <span class="badge bg-primary">Scheduled</span>
+                                    {% elif interview.status == "CONFIRMED" %}
+                                        <span class="badge bg-info">Confirmed</span>
+                                    {% elif interview.status == "COMPLETED" %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif interview.status == "CANCELLED" %}
+                                        <span class="badge bg-danger">Cancelled</span>
+                                    {% elif interview.status == "NO_SHOW" %}
+                                        <span class="badge bg-dark">No Show</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ interview.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'interview_detail' interview.pk %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'interview_update' interview.pk %}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Bulk Actions -->
+                <div class="d-flex align-items-center p-3 border-top">
+                    <select name="bulk_action" class="form-select w-auto me-2">
+                        <option value="">Select Action</option>
+                        <option value="confirm">Confirm Selected</option>
+                        <option value="cancel">Cancel Selected</option>
+                        <option value="complete">Mark Completed</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Apply</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+        <p class="text-muted">No interviews found.</p>
+        <a href="{% url 'bulk_schedule_form' %}" class="btn btn-success mt-3">
+            <i class="fas fa-calendar-plus me-1"></i> Schedule Interview
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleSelectAll(source) {
+    document.querySelectorAll('input[name="selected_interviews"]').forEach(cb => cb.checked = source.checked);
+}
+</script>
+{% endblock %}

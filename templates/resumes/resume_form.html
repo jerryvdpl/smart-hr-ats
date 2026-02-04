@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Resume - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Upload Resume</h1>
+</div>
+
+<div class="form-card">
+    <div class="form-card-header">
+        <i class="fas fa-file-upload"></i>
+        <div>
+            <h2>Upload New Resume</h2>
+            <p>Attach a resume file to a candidate profile</p>
+        </div>
+    </div>
+    <div class="form-card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="candidate">Candidate <span class="required">*</span></label>
+                <select name="candidate" id="candidate" class="form-control" required>
+                    <option value="">Select a candidate...</option>
+                    {% for c in candidates %}
+                    <option value="{{ c.pk }}">{{ c.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Resume File <span class="required">*</span></label>
+                <div class="file-upload">
+                    <input type="file" name="file" id="file" accept=".pdf,.doc,.docx" required>
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p>Click to upload or drag and drop</p>
+                    <p class="file-types">PDF, DOC, DOCX (Max 10MB)</p>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-upload"></i> Upload Resume
+                </button>
+                <a href="{% url 'resume_list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

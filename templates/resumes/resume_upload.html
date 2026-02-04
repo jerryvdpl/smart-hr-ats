@@ -1,0 +1,230 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Resume - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="fas fa-upload" style="margin-right: 0.5rem;"></i> Upload Resume</h1>
+    <a href="{% url 'resume_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Resumes</a>
+</div>
+
+<!-- Upload Guidelines -->
+<div class="alert alert-info" style="margin-bottom: 1.5rem; padding: 1rem; background: #e0f2fe; border-radius: 8px; border-left: 4px solid #0284c7;">
+    <h4 style="margin: 0 0 0.5rem 0; color: #0369a1;"><i class="fas fa-info-circle"></i> Upload Guidelines</h4>
+    <ul style="margin: 0; padding-left: 1.5rem; color: #0c4a6e;">
+        <li><strong>Accepted formats:</strong> {{ allowed_extensions }}</li>
+        <li><strong>Maximum file size:</strong> {{ max_file_size_mb }} MB</li>
+        <li>Text will be automatically extracted for search and analysis</li>
+    </ul>
+</div>
+
+<div class="card">
+    <form method="post" enctype="multipart/form-data" id="resumeUploadForm">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="candidate"><i class="fas fa-user"></i> Candidate <span style="color: #ef4444;">*</span></label>
+            <select name="candidate" id="candidate" class="form-control" required>
+                <option value="">Select a candidate...</option>
+                {% for candidate in candidates %}
+                <option value="{{ candidate.pk }}" {% if preselected_candidate == candidate.pk|stringformat:"i" %}selected{% endif %}>
+                    {{ candidate.full_name }} ({{ candidate.email }})
+                </option>
+                {% endfor %}
+            </select>
+            <small class="form-text text-muted">Select the candidate this resume belongs to</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="file"><i class="fas fa-file-alt"></i> Resume File <span style="color: #ef4444;">*</span></label>
+            <div class="file-upload-wrapper" id="fileUploadWrapper" style="border: 2px dashed #d1d5db; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.3s ease;">
+                <input type="file" name="file" id="file" class="form-control" accept=".pdf,.doc,.docx" required style="display: none;">
+                <div id="fileUploadPlaceholder">
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 3rem; color: #9ca3af; margin-bottom: 1rem;"></i>
+                    <p style="color: #6b7280; margin: 0;">Click to select a file or drag and drop</p>
+                    <p style="color: #9ca3af; font-size: 0.85rem; margin-top: 0.5rem;">PDF, DOC, DOCX (max {{ max_file_size_mb }}MB)</p>
+                </div>
+                <div id="fileSelected" style="display: none;">
+                    <i class="fas fa-file-check" style="font-size: 2.5rem; color: #10b981; margin-bottom: 0.5rem;"></i>
+                    <p id="selectedFileName" style="color: #374151; font-weight: 500; margin: 0;"></p>
+                    <p id="selectedFileSize" style="color: #6b7280; font-size: 0.85rem; margin-top: 0.25rem;"></p>
+                    <button type="button" id="clearFileBtn" class="btn btn-sm btn-secondary" style="margin-top: 0.5rem;">
+                        <i class="fas fa-times"></i> Remove
+                    </button>
+                </div>
+            </div>
+            <div id="fileError" class="text-danger" style="display: none; margin-top: 0.5rem;"></div>
+        </div>
+        
+        <div class="form-group" style="margin-top: 1rem;">
+            <div class="form-check">
+                <input type="checkbox" name="set_as_primary" id="set_as_primary" class="form-check-input">
+                <label for="set_as_primary" class="form-check-label">
+                    <i class="fas fa-star" style="color: #f59e0b;"></i> Set as primary resume for this candidate
+                </label>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary" id="uploadBtn">
+                <i class="fas fa-upload"></i> Upload Resume
+            </button>
+            <a href="{% url 'resume_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+        
+        <!-- Progress indicator -->
+        <div id="uploadProgress" style="display: none; margin-top: 1rem;">
+            <div class="progress" style="height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+                <div class="progress-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); transition: width 0.3s ease;"></div>
+            </div>
+            <p style="text-align: center; color: #6b7280; margin-top: 0.5rem; font-size: 0.9rem;">
+                <i class="fas fa-spinner fa-spin"></i> Uploading and processing...
+            </p>
+        </div>
+    </form>
+</div>
+
+<style>
+    .file-upload-wrapper:hover {
+        border-color: #667eea !important;
+        background: #f8fafc;
+    }
+    .file-upload-wrapper.drag-over {
+        border-color: #667eea !important;
+        background: #eff6ff;
+    }
+    .form-check {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .form-check-input {
+        width: 1.1rem;
+        height: 1.1rem;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('file');
+    const wrapper = document.getElementById('fileUploadWrapper');
+    const placeholder = document.getElementById('fileUploadPlaceholder');
+    const selected = document.getElementById('fileSelected');
+    const fileName = document.getElementById('selectedFileName');
+    const fileSize = document.getElementById('selectedFileSize');
+    const clearBtn = document.getElementById('clearFileBtn');
+    const fileError = document.getElementById('fileError');
+    const form = document.getElementById('resumeUploadForm');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadProgress = document.getElementById('uploadProgress');
+    
+    const maxSizeMB = {{ max_file_size_mb }};
+    const maxSizeBytes = maxSizeMB * 1024 * 1024;
+    const allowedExtensions = ['pdf', 'doc', 'docx'];
+    
+    // Click to upload
+    wrapper.addEventListener('click', function(e) {
+        if (e.target !== clearBtn && !clearBtn.contains(e.target)) {
+            fileInput.click();
+        }
+    });
+    
+    // Drag and drop
+    wrapper.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        wrapper.classList.add('drag-over');
+    });
+    
+    wrapper.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        wrapper.classList.remove('drag-over');
+    });
+    
+    wrapper.addEventListener('drop', function(e) {
+        e.preventDefault();
+        wrapper.classList.remove('drag-over');
+        
+        if (e.dataTransfer.files.length) {
+            fileInput.files = e.dataTransfer.files;
+            validateAndShowFile(e.dataTransfer.files[0]);
+        }
+    });
+    
+    // File selection
+    fileInput.addEventListener('change', function() {
+        if (this.files.length) {
+            validateAndShowFile(this.files[0]);
+        }
+    });
+    
+    // Clear file
+    clearBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        fileInput.value = '';
+        showPlaceholder();
+    });
+    
+    function validateAndShowFile(file) {
+        fileError.style.display = 'none';
+        
+        // Check extension
+        const ext = file.name.split('.').pop().toLowerCase();
+        if (!allowedExtensions.includes(ext)) {
+            showError('Invalid file type. Allowed: ' + allowedExtensions.join(', ').toUpperCase());
+            fileInput.value = '';
+            return;
+        }
+        
+        // Check size
+        if (file.size > maxSizeBytes) {
+            showError('File too large. Maximum size: ' + maxSizeMB + ' MB');
+            fileInput.value = '';
+            return;
+        }
+        
+        // Show selected file
+        placeholder.style.display = 'none';
+        selected.style.display = 'block';
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+    }
+    
+    function showPlaceholder() {
+        placeholder.style.display = 'block';
+        selected.style.display = 'none';
+        fileError.style.display = 'none';
+    }
+    
+    function showError(message) {
+        fileError.textContent = message;
+        fileError.style.display = 'block';
+        showPlaceholder();
+    }
+    
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+    
+    // Form submission with progress
+    form.addEventListener('submit', function() {
+        uploadBtn.disabled = true;
+        uploadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+        uploadProgress.style.display = 'block';
+        
+        // Animate progress bar
+        let progress = 0;
+        const progressBar = uploadProgress.querySelector('.progress-bar');
+        const interval = setInterval(function() {
+            progress += Math.random() * 15;
+            if (progress > 90) {
+                clearInterval(interval);
+                progress = 90;
+            }
+            progressBar.style.width = progress + '%';
+        }, 200);
+    });
+});
+</script>
+{% endblock %}

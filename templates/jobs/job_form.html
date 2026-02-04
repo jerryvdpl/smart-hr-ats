@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if job %}Edit Job{% else %}Create Job{% endif %} - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{% if job %}Edit Job{% else %}Create New Job{% endif %}</h1>
+</div>
+
+<div class="form-card">
+    <div class="form-card-header">
+        <i class="fas fa-briefcase"></i>
+        <div>
+            <h2>{% if job %}Edit Job Details{% else %}New Job Posting{% endif %}</h2>
+            <p>{% if job %}Update the job information{% else %}Fill in the details to create a new job opening{% endif %}</p>
+        </div>
+    </div>
+    <div class="form-card-body">
+        <form method="post">
+            {% csrf_token %}
+            
+            <!-- Basic Info -->
+            <div class="form-group">
+                <label for="title">Job Title <span class="required">*</span></label>
+                <input type="text" name="title" id="title" class="form-control" 
+                       value="{{ job.title|default:'' }}" placeholder="e.g. Senior Software Engineer" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="department">Department <span class="required">*</span></label>
+                    <input type="text" name="department" id="department" class="form-control" 
+                           value="{{ job.department|default:'' }}" placeholder="e.g. Engineering" required
+                           list="department_list">
+                    <datalist id="department_list">
+                        {% for dept in departments %}
+                        <option value="{{ dept.name }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label for="location">Location <span class="required">*</span></label>
+                    <input type="text" name="location" id="location" class="form-control" 
+                           value="{{ job.location|default:'' }}" placeholder="e.g. Mumbai, India" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="job_type">Job Type</label>
+                    <select name="job_type" id="job_type" class="form-control">
+                        {% for value, label in job_type_choices %}
+                        <option value="{{ value }}" {% if job.job_type == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="experience_level">Experience Level</label>
+                    <select name="experience_level" id="experience_level" class="form-control">
+                        {% for value, label in experience_level_choices %}
+                        <option value="{{ value }}" {% if job.experience_level == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="status">Status <span class="required">*</span></label>
+                    <select name="status" id="status" class="form-control" required>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if job.status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Experience & Salary -->
+            <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: #374151;">
+                <i class="fas fa-chart-line" style="margin-right: 0.5rem;"></i>Experience & Compensation
+            </h4>
+            
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label for="experience_min">Min Experience (Years)</label>
+                    <input type="number" name="experience_min" id="experience_min" class="form-control" 
+                           min="0" value="{{ job.experience_min|default:0 }}" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label for="experience_max">Max Experience (Years)</label>
+                    <input type="number" name="experience_max" id="experience_max" class="form-control" 
+                           min="0" value="{{ job.experience_max|default:'' }}" placeholder="5">
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <p class="form-hint" style="margin-top: 0.5rem;">Leave max empty for "X+ years"</p>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="salary_min">Minimum Salary (₹)</label>
+                    <input type="number" name="salary_min" id="salary_min" class="form-control" 
+                           step="1000" value="{{ job.salary_min|default:'' }}" placeholder="500000">
+                    <p class="form-hint">Annual salary in INR</p>
+                </div>
+                <div class="form-group">
+                    <label for="salary_max">Maximum Salary (₹)</label>
+                    <input type="number" name="salary_max" id="salary_max" class="form-control" 
+                           step="1000" value="{{ job.salary_max|default:'' }}" placeholder="800000">
+                    <p class="form-hint">Annual salary in INR</p>
+                </div>
+            </div>
+            
+            <!-- Skills -->
+            <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: #374151;">
+                <i class="fas fa-tags" style="margin-right: 0.5rem;"></i>Required Skills
+            </h4>
+            
+            <div class="form-group">
+                <label for="skills_input">Skills (comma-separated)</label>
+                <input type="text" name="skills_input" id="skills_input" class="form-control" 
+                       value="{{ job.skills_required|default:'' }}" 
+                       placeholder="e.g. Python, Django, PostgreSQL, REST APIs">
+                <p class="form-hint">Enter skills separated by commas. These will be used for candidate matching.</p>
+                
+                {% if skills %}
+                <div style="margin-top: 0.75rem;">
+                    <small style="color: #6b7280;">Suggested skills (click to add):</small>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+                        {% for skill in skills|slice:":20" %}
+                        <span class="skill-tag" onclick="addSkill('{{ skill.name }}')" 
+                              style="cursor: pointer; padding: 0.25rem 0.75rem; background: #e5e7eb; border-radius: 20px; font-size: 0.85rem;">
+                            {{ skill.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Descriptions -->
+            <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: #374151;">
+                <i class="fas fa-align-left" style="margin-right: 0.5rem;"></i>Job Details
+            </h4>
+            
+            <div class="form-group">
+                <label for="description">Job Description <span class="required">*</span></label>
+                <textarea name="description" id="description" class="form-control" rows="5"
+                          placeholder="Describe the role, responsibilities, and what makes this opportunity exciting..." required>{{ job.description|default:'' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="responsibilities">Key Responsibilities</label>
+                <textarea name="responsibilities" id="responsibilities" class="form-control" rows="4"
+                          placeholder="• Lead development of core features&#10;• Collaborate with cross-functional teams&#10;• Mentor junior developers">{{ job.responsibilities|default:'' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="requirements">Requirements <span class="required">*</span></label>
+                <textarea name="requirements" id="requirements" class="form-control" rows="4"
+                          placeholder="• 5+ years of experience with Python&#10;• Strong knowledge of Django&#10;• Experience with PostgreSQL" required>{{ job.requirements|default:'' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="nice_to_have">Nice to Have</label>
+                <textarea name="nice_to_have" id="nice_to_have" class="form-control" rows="3"
+                          placeholder="• Experience with AWS&#10;• Knowledge of machine learning&#10;• Open source contributions">{{ job.nice_to_have|default:'' }}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="benefits">Benefits & Perks</label>
+                <textarea name="benefits" id="benefits" class="form-control" rows="3"
+                          placeholder="• Competitive salary&#10;• Health insurance&#10;• Flexible work hours&#10;• Remote work options">{{ job.benefits|default:'' }}</textarea>
+            </div>
+            
+            <!-- Application Settings -->
+            <h4 style="margin-top: 1.5rem; margin-bottom: 1rem; color: #374151;">
+                <i class="fas fa-cog" style="margin-right: 0.5rem;"></i>Application Settings
+            </h4>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="application_deadline">Application Deadline</label>
+                    <input type="date" name="application_deadline" id="application_deadline" class="form-control" 
+                           value="{{ job.application_deadline|date:'Y-m-d'|default:'' }}">
+                    <p class="form-hint">Leave empty for no deadline</p>
+                </div>
+                <div class="form-group">
+                    <label for="max_applications">Max Applications</label>
+                    <input type="number" name="max_applications" id="max_applications" class="form-control" 
+                           min="1" value="{{ job.max_applications|default:'' }}" placeholder="e.g. 100">
+                    <p class="form-hint">Leave empty for unlimited</p>
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i>
+                    {% if job %}Update Job{% else %}Create Job{% endif %}
+                </button>
+                <a href="{% url 'job_list' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function addSkill(skill) {
+    const input = document.getElementById('skills_input');
+    const current = input.value.trim();
+    
+    // Check if skill already exists
+    const skills = current.split(',').map(s => s.trim().toLowerCase());
+    if (skills.includes(skill.toLowerCase())) {
+        return;
+    }
+    
+    if (current) {
+        input.value = current + ', ' + skill;
+    } else {
+        input.value = skill;
+    }
+}
+</script>
+{% endblock %}

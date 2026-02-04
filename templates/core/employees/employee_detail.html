@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ employee.full_name }} - Employee Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'employee_list' %}" style="color: #6b7280; text-decoration: none; font-size: 0.875rem;">
+            <i class="fas fa-arrow-left"></i> Back to Employees
+        </a>
+        <h1 class="page-title" style="margin-top: 0.5rem;">{{ employee.full_name }}</h1>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <a href="{% url 'employee_edit' employee.pk %}" class="btn btn-primary">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+        {% if employee.employment_status not in 'TERMINATED,RESIGNED' %}
+        <a href="{% url 'employee_terminate' employee.pk %}" class="btn btn-danger">
+            <i class="fas fa-user-slash"></i> Terminate
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+    <!-- Main Content -->
+    <div>
+        <!-- Employee Info Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <span><i class="fas fa-id-card" style="margin-right: 0.5rem; color: #667eea;"></i> Employee Information</span>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Employee ID</label>
+                        <p style="font-family: monospace; font-size: 1.1rem; font-weight: 600; margin: 0.25rem 0 0;">{{ employee.employee_id }}</p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Status</label>
+                        <p style="margin: 0.25rem 0 0;">
+                            {% if employee.employment_status == 'ACTIVE' %}
+                                <span class="badge badge-success" style="font-size: 0.9rem;">Active</span>
+                            {% elif employee.employment_status == 'PROBATION' %}
+                                <span class="badge badge-warning" style="font-size: 0.9rem;">Probation</span>
+                            {% elif employee.employment_status == 'ON_LEAVE' %}
+                                <span class="badge badge-info" style="font-size: 0.9rem;">On Leave</span>
+                            {% elif employee.employment_status == 'TERMINATED' %}
+                                <span class="badge badge-danger" style="font-size: 0.9rem;">Terminated</span>
+                            {% elif employee.employment_status == 'RESIGNED' %}
+                                <span class="badge badge-secondary" style="font-size: 0.9rem;">Resigned</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Email</label>
+                        <p style="margin: 0.25rem 0 0;"><a href="mailto:{{ employee.email }}">{{ employee.email }}</a></p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Phone</label>
+                        <p style="margin: 0.25rem 0 0;">{{ employee.phone|default:"-" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Job Details Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <span><i class="fas fa-briefcase" style="margin-right: 0.5rem; color: #667eea;"></i> Job Details</span>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Job Title</label>
+                        <p style="font-size: 1.1rem; font-weight: 600; margin: 0.25rem 0 0;">{{ employee.job_title }}</p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Department</label>
+                        <p style="margin: 0.25rem 0 0;">
+                            {% if employee.department %}
+                                {{ employee.department.name }}
+                            {% else %}
+                                {{ employee.department_name|default:"-" }}
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Employment Type</label>
+                        <p style="margin: 0.25rem 0 0;">{{ employee.get_employment_type_display }}</p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Work Location</label>
+                        <p style="margin: 0.25rem 0 0;">
+                            {{ employee.work_location|default:"-" }}
+                            {% if employee.is_remote %}
+                                <span class="badge badge-info" style="margin-left: 0.5rem;">Remote</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Manager</label>
+                        <p style="margin: 0.25rem 0 0;">
+                            {% if employee.manager %}
+                                <a href="{% url 'employee_detail' employee.manager.pk %}">{{ employee.manager.full_name }}</a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Salary</label>
+                        <p style="font-size: 1.1rem; font-weight: 600; color: #10b981; margin: 0.25rem 0 0;">
+                            {% if employee.salary %}
+                                {{ employee.salary_currency }} {{ employee.salary|floatformat:0 }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Employment Timeline Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <span><i class="fas fa-calendar-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Employment Timeline</span>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;">
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Hire Date</label>
+                        <p style="font-weight: 600; margin: 0.25rem 0 0;">{{ employee.hire_date|date:"F d, Y" }}</p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Start Date</label>
+                        <p style="margin: 0.25rem 0 0;">{{ employee.start_date|date:"F d, Y"|default:"-" }}</p>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Probation End</label>
+                        <p style="margin: 0.25rem 0 0;">{{ employee.probation_end_date|date:"F d, Y"|default:"-" }}</p>
+                    </div>
+                    {% if employee.termination_date %}
+                    <div>
+                        <label style="font-size: 0.75rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em;">Termination Date</label>
+                        <p style="color: #ef4444; margin: 0.25rem 0 0;">{{ employee.termination_date|date:"F d, Y" }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notes -->
+        {% if employee.notes %}
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-sticky-note" style="margin-right: 0.5rem; color: #667eea;"></i> Notes</span>
+            </div>
+            <div class="card-body">
+                <p style="white-space: pre-line; margin: 0;">{{ employee.notes }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar -->
+    <div>
+        <!-- Quick Info Card -->
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <span><i class="fas fa-info-circle" style="margin-right: 0.5rem; color: #667eea;"></i> Quick Info</span>
+            </div>
+            <div class="card-body">
+                <div style="text-align: center; margin-bottom: 1.5rem;">
+                    <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 2rem; color: white;">
+                        {{ employee.first_name.0 }}{{ employee.last_name.0 }}
+                    </div>
+                    <h3 style="margin: 0 0 0.25rem;">{{ employee.full_name }}</h3>
+                    <p style="color: #6b7280; margin: 0;">{{ employee.job_title }}</p>
+                </div>
+                
+                <div style="border-top: 1px solid #e5e7eb; padding-top: 1rem;">
+                    <p style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
+                        <span style="color: #6b7280;">Created</span>
+                        <span>{{ employee.created_at|date:"M d, Y" }}</span>
+                    </p>
+                    <p style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
+                        <span style="color: #6b7280;">Updated</span>
+                        <span>{{ employee.updated_at|date:"M d, Y" }}</span>
+                    </p>
+                    {% if employee.created_by %}
+                    <p style="display: flex; justify-content: space-between; margin: 0.5rem 0;">
+                        <span style="color: #6b7280;">Created By</span>
+                        <span>{{ employee.created_by.get_full_name|default:employee.created_by.username }}</span>
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Original Application Info -->
+        {% if employee.application %}
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <div class="card-header">
+                <span><i class="fas fa-file-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Original Application</span>
+            </div>
+            <div class="card-body">
+                <p style="margin: 0.5rem 0;"><strong>Job:</strong> {{ employee.application.job.title }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Applied:</strong> {{ employee.application.applied_at|date:"M d, Y" }}</p>
+                <p style="margin: 0.5rem 0;"><strong>Hired:</strong> {{ employee.application.hired_at|date:"M d, Y"|default:"-" }}</p>
+                {% if employee.application.overall_score %}
+                <p style="margin: 0.5rem 0;"><strong>Score:</strong> {{ employee.application.overall_score }}%</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Original Candidate Info -->
+        {% if employee.candidate %}
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-user" style="margin-right: 0.5rem; color: #667eea;"></i> Original Candidate</span>
+            </div>
+            <div class="card-body">
+                <a href="{% url 'candidate_detail' employee.candidate.pk %}" class="btn btn-secondary btn-sm" style="width: 100%;">
+                    <i class="fas fa-external-link-alt"></i> View Candidate Profile
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Resumes - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="fas fa-file-alt" style="margin-right: 0.5rem;"></i> Resumes</h1>
+    <a href="{% url 'resume_upload' %}" class="btn btn-primary"><i class="fas fa-upload"></i> Upload Resume</a>
+</div>
+
+<!-- Search and Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" class="d-flex flex-wrap gap-3 align-items-end">
+        <div class="flex-grow-1" style="min-width: 200px;">
+            <label class="form-label small text-muted">Search</label>
+            <input type="text" name="search" class="form-control" placeholder="Search by candidate name or filename..." value="{{ search }}">
+        </div>
+        <div style="min-width: 150px;">
+            <label class="form-label small text-muted">Status</label>
+            <select name="status" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Processed</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Failed</option>
+            </select>
+        </div>
+        <div style="min-width: 120px;">
+            <label class="form-label small text-muted">File Type</label>
+            <select name="file_type" class="form-control">
+                <option value="">All Types</option>
+                <option value=".pdf" {% if file_type == '.pdf' %}selected{% endif %}>PDF</option>
+                <option value=".docx" {% if file_type == '.docx' %}selected{% endif %}>DOCX</option>
+                <option value=".doc" {% if file_type == '.doc' %}selected{% endif %}>DOC</option>
+            </select>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-secondary"><i class="fas fa-search"></i> Filter</button>
+            {% if search or status_filter or file_type %}
+            <a href="{% url 'resume_list' %}" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Clear</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if resumes %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Filename</th>
+                    <th>Candidate</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Uploaded</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for resume in resumes %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            {% if resume.file_extension == '.pdf' %}
+                            <i class="fas fa-file-pdf" style="color: #ef4444; font-size: 1.25rem;"></i>
+                            {% elif resume.file_extension == '.docx' or resume.file_extension == '.doc' %}
+                            <i class="fas fa-file-word" style="color: #2563eb; font-size: 1.25rem;"></i>
+                            {% else %}
+                            <i class="fas fa-file" style="color: #6b7280; font-size: 1.25rem;"></i>
+                            {% endif %}
+                            <div>
+                                <a href="{% url 'resume_detail' resume.pk %}" class="text-decoration-none" style="font-weight: 500;">
+                                    {{ resume.original_filename|truncatechars:40 }}
+                                </a>
+                                {% if resume.is_primary %}
+                                <span class="badge bg-warning text-dark" style="margin-left: 0.5rem; font-size: 0.7rem;">
+                                    <i class="fas fa-star"></i> Primary
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{% url 'candidate_detail' resume.candidate.pk %}">{{ resume.candidate.full_name }}</a>
+                    </td>
+                    <td>
+                        <span class="text-muted">{{ resume.file_size_formatted }}</span>
+                    </td>
+                    <td>
+                        {% if resume.text_extraction_status == 'completed' %}
+                        <span class="badge bg-success"><i class="fas fa-check"></i> Processed</span>
+                        {% elif resume.text_extraction_status == 'processing' %}
+                        <span class="badge bg-info"><i class="fas fa-spinner fa-spin"></i> Processing</span>
+                        {% elif resume.text_extraction_status == 'failed' %}
+                        <span class="badge bg-danger" title="{{ resume.text_extraction_error }}">
+                            <i class="fas fa-exclamation-triangle"></i> Failed
+                        </span>
+                        {% else %}
+                        <span class="badge bg-secondary"><i class="fas fa-clock"></i> Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="text-muted">{{ resume.uploaded_at|date:"M d, Y" }}</span>
+                        <br>
+                        <small class="text-muted">{{ resume.uploaded_at|time:"H:i" }}</small>
+                    </td>
+                    <td>
+                        <div class="btn-group">
+                            <a href="{% url 'resume_detail' resume.pk %}" class="btn btn-sm btn-outline-primary" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{% url 'resume_download' resume.pk %}" class="btn btn-sm btn-outline-secondary" title="Download">
+                                <i class="fas fa-download"></i>
+                            </a>
+                            <a href="{% url 'resume_delete' resume.pk %}" class="btn btn-sm btn-outline-danger" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Summary -->
+    <div style="padding: 1rem; background: #f8fafc; border-top: 1px solid #e5e7eb;">
+        <small class="text-muted">
+            Showing {{ resumes|length }} resume{{ resumes|length|pluralize }}
+            {% if search or status_filter or file_type %} (filtered){% endif %}
+        </small>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding: 4rem 2rem; text-align: center;">
+        <i class="fas fa-file-pdf" style="font-size: 4rem; color: #d1d5db; margin-bottom: 1rem;"></i>
+        <h3 style="color: #374151; margin-bottom: 0.5rem;">No resumes found</h3>
+        {% if search or status_filter or file_type %}
+        <p style="color: #6b7280;">No resumes match your search criteria.</p>
+        <a href="{% url 'resume_list' %}" class="btn btn-secondary" style="margin-top: 1rem;">Clear Filters</a>
+        {% else %}
+        <p style="color: #6b7280;">Upload candidate resumes to keep them organized.</p>
+        <a href="{% url 'resume_upload' %}" class="btn btn-primary" style="margin-top: 1rem;">
+            <i class="fas fa-upload"></i> Upload Resume
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

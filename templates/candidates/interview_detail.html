@@ -1,0 +1,326 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Interview Details - {{ interview.application.candidate.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2>
+                <i class="fas fa-calendar-check me-2"></i>
+                Round {{ interview.round_number }}: {{ interview.get_interview_type_display }}
+            </h2>
+            <p class="text-muted mb-0">
+                <a href="{% url 'candidate_detail' interview.application.candidate.pk %}">
+                    {{ interview.application.candidate.full_name }}
+                </a>
+                for
+                <a href="{% url 'job_detail' interview.application.job.pk %}">
+                    {{ interview.application.job.title }}
+                </a>
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if interview.status == 'COMPLETED' and can_submit_feedback and not existing_feedback and is_final_round %}
+            <a href="{% url 'interview_feedback_submit' interview.pk %}" class="btn btn-success me-2">
+                <i class="fas fa-comment-alt me-1"></i> Submit Feedback
+            </a>
+            {% endif %}
+            <a href="{% url 'interview_update' interview.pk %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-edit me-1"></i> Edit
+            </a>
+            <a href="{% url 'interview_list' %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Interview Details -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Interview Details</h5>
+                    {% if interview.status == 'SCHEDULED' %}
+                    <span class="badge bg-primary fs-6">Scheduled</span>
+                    {% elif interview.status == 'CONFIRMED' %}
+                    <span class="badge bg-info fs-6">Confirmed</span>
+                    {% elif interview.status == 'COMPLETED' %}
+                    <span class="badge bg-success fs-6">Completed</span>
+                    {% elif interview.status == 'CANCELLED' %}
+                    <span class="badge bg-danger fs-6">Cancelled</span>
+                    {% elif interview.status == 'NO_SHOW' %}
+                    <span class="badge bg-dark fs-6">No Show</span>
+                    {% else %}
+                    <span class="badge bg-secondary fs-6">{{ interview.get_status_display }}</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Date & Time:</th>
+                                    <td>
+                                        <strong>{{ interview.scheduled_at|date:"l, F d, Y" }}</strong><br>
+                                        {{ interview.scheduled_at|date:"g:i A" }} - {{ interview.end_time|date:"g:i A" }}
+                                        <span class="text-muted">({{ interview.duration_minutes }} min)</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Type:</th>
+                                    <td><span class="badge bg-info">{{ interview.get_interview_type_display }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Location:</th>
+                                    <td>
+                                        {% if interview.location %}
+                                        {% if 'http' in interview.location %}
+                                        <a href="{{ interview.location }}" target="_blank">
+                                            <i class="fas fa-external-link-alt me-1"></i>{{ interview.location|truncatechars:40 }}
+                                        </a>
+                                        {% else %}
+                                        {{ interview.location }}
+                                        {% endif %}
+                                        {% else %}
+                                        <span class="text-muted">Not specified</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th width="40%">Primary Interviewer:</th>
+                                    <td>
+                                        {% if interview.primary_interviewer %}
+                                        <span class="badge bg-primary">{{ interview.primary_interviewer.get_full_name }}</span>
+                                        {% else %}
+                                        <span class="text-muted">Not assigned</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Additional:</th>
+                                    <td>
+                                        {% for user in interview.additional_interviewers.all %}
+                                        <span class="badge bg-secondary me-1">{{ user.get_full_name }}</span>
+                                        {% empty %}
+                                        <span class="text-muted">None</span>
+                                        {% endfor %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Created by:</th>
+                                    <td>{{ interview.created_by.get_full_name|default:"System" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    {% if interview.title %}
+                    <hr>
+                    <h6>Title</h6>
+                    <p>{{ interview.title }}</p>
+                    {% endif %}
+                    
+                    {% if interview.description %}
+                    <hr>
+                    <h6>Description / Agenda</h6>
+                    <p class="mb-0">{{ interview.description|linebreaks }}</p>
+                    {% endif %}
+                    
+                    {% if interview.internal_notes and request.user.role in 'ADMIN,HR' %}
+                    <hr>
+                    <h6><i class="fas fa-lock me-1"></i>Internal Notes (HR Only)</h6>
+                    <p class="mb-0 text-muted">{{ interview.internal_notes|linebreaks }}</p>
+                    {% endif %}
+                </div>
+                
+                <!-- Quick Actions -->
+                {% if interview.status in 'SCHEDULED,CONFIRMED' %}
+                <div class="card-footer">
+                    <form method="post" action="{% url 'interview_update' interview.pk %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="complete" class="btn btn-success">
+                            <i class="fas fa-check me-1"></i> Mark Completed
+                        </button>
+                        <button type="submit" name="action" value="cancel" class="btn btn-outline-danger ms-2">
+                            <i class="fas fa-times me-1"></i> Cancel
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Feedback Section -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Interview Feedback</h5>
+                    {% if interview.average_rating %}
+                    <span class="badge bg-success fs-6">
+                        <i class="fas fa-star me-1"></i>Avg: {{ interview.average_rating }}/5
+                    </span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if all_feedback %}
+                    <div class="row">
+                        {% for feedback in all_feedback %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100 {% if feedback.recommendation == 'STRONG_YES' or feedback.recommendation == 'YES' %}border-success{% elif feedback.recommendation == 'STRONG_NO' or feedback.recommendation == 'NO' %}border-danger{% else %}border-warning{% endif %}">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <span>
+                                        <i class="fas fa-user me-1"></i>
+                                        {{ feedback.interviewer.get_full_name }}
+                                    </span>
+                                    <span class="badge {% if feedback.recommendation == 'STRONG_YES' %}bg-success{% elif feedback.recommendation == 'YES' %}bg-info{% elif feedback.recommendation == 'MAYBE' %}bg-warning text-dark{% elif feedback.recommendation == 'NO' %}bg-secondary{% else %}bg-danger{% endif %}">
+                                        {{ feedback.get_recommendation_display }}
+                                    </span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <div class="text-center">
+                                            <div class="display-6">{{ feedback.overall_rating }}</div>
+                                            <small class="text-muted">Overall</small>
+                                        </div>
+                                        {% if feedback.technical_skills %}
+                                        <div class="text-center">
+                                            <div class="h5 mb-0">{{ feedback.technical_skills }}/5</div>
+                                            <small class="text-muted">Technical</small>
+                                        </div>
+                                        {% endif %}
+                                        {% if feedback.communication %}
+                                        <div class="text-center">
+                                            <div class="h5 mb-0">{{ feedback.communication }}/5</div>
+                                            <small class="text-muted">Communication</small>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    {% if feedback.strengths %}
+                                    <p class="small mb-1"><strong>Strengths:</strong> {{ feedback.strengths|truncatechars:100 }}</p>
+                                    {% endif %}
+                                    {% if feedback.weaknesses %}
+                                    <p class="small mb-1"><strong>Areas to improve:</strong> {{ feedback.weaknesses|truncatechars:100 }}</p>
+                                    {% endif %}
+                                    
+                                    <div class="text-end">
+                                        <a href="{% url 'interview_feedback_detail' feedback.pk %}" class="btn btn-sm btn-outline-primary">
+                                            View Full Feedback
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="card-footer text-muted small">
+                                    Submitted {{ feedback.submitted_at|naturaltime }}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-comment-slash fa-3x text-muted mb-3"></i>
+                        {% if is_final_round %}
+                        <p class="text-muted mb-0">No feedback submitted yet.</p>
+                        {% if can_submit_feedback %}
+                        <a href="{% url 'interview_feedback_submit' interview.pk %}" class="btn btn-success mt-3">
+                            <i class="fas fa-plus me-1"></i> Submit Feedback
+                        </a>
+                        {% endif %}
+                        {% else %}
+                        <p class="text-muted mb-0">Feedback can only be submitted for final round interviews.</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                {% if can_submit_feedback and not existing_feedback and interview.status == 'COMPLETED' and is_final_round %}
+                <div class="card-footer text-center">
+                    <a href="{% url 'interview_feedback_submit' interview.pk %}" class="btn btn-success">
+                        <i class="fas fa-comment-alt me-1"></i> Submit Your Feedback
+                    </a>
+                </div>
+                {% elif existing_feedback and is_final_round %}
+                <div class="card-footer text-center">
+                    <span class="text-success"><i class="fas fa-check-circle me-1"></i>You have submitted feedback</span>
+                    <a href="{% url 'interview_feedback_submit' interview.pk %}" class="btn btn-outline-primary btn-sm ms-2">
+                        Edit
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Candidate Info -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Candidate</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="avatar-circle mx-auto mb-3" style="width: 80px; height: 80px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <span class="text-white fs-3">{{ interview.application.candidate.first_name|slice:":1" }}{{ interview.application.candidate.last_name|slice:":1" }}</span>
+                    </div>
+                    <h5>{{ interview.application.candidate.full_name }}</h5>
+                    <p class="text-muted mb-2">{{ interview.application.candidate.email }}</p>
+                    {% if interview.application.candidate.phone %}
+                    <p class="text-muted mb-0"><i class="fas fa-phone me-1"></i>{{ interview.application.candidate.phone }}</p>
+                    {% endif %}
+                    <hr>
+                    <a href="{% url 'application_detail' interview.application.pk %}" class="btn btn-outline-primary btn-sm">
+                        View Application
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Other Interviews -->
+            {% with other_interviews=interview.application.interviews.all %}
+            {% if other_interviews.count > 1 %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>All Interviews</h5>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for other in other_interviews %}
+                    <li class="list-group-item {% if other.pk == interview.pk %}bg-light{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Round {{ other.round_number }}</strong>
+                                <br>
+                                <small class="text-muted">{{ other.scheduled_at|date:"M d, Y" }}</small>
+                            </div>
+                            <div>
+                                {% if other.status == 'COMPLETED' %}
+                                <span class="badge bg-success">{{ other.get_status_display }}</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ other.get_status_display }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            {% endwith %}
+            
+            <!-- Schedule Next Round -->
+            {% if interview.status == 'COMPLETED' %}
+            <div class="card">
+                <div class="card-body text-center">
+                    <p class="mb-3">Ready for the next round?</p>
+                    <a href="{% url 'interview_schedule_for_app' interview.application.pk %}" class="btn btn-success">
+                        <i class="fas fa-plus me-1"></i> Schedule Next Interview
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

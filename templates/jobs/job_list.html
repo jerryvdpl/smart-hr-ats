@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Jobs - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Jobs</h1>
+    <a href="{% url 'job_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Create Job</a>
+</div>
+
+<!-- Search and Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" action="{% url 'job_list' %}">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Search</label>
+                <input type="text" name="search" value="{{ request.GET.search }}" class="form-control" 
+                       placeholder="Search by title, location, or skills...">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All Statuses</option>
+                    <option value="DRAFT" {% if request.GET.status == 'DRAFT' %}selected{% endif %}>Draft</option>
+                    <option value="OPEN" {% if request.GET.status == 'OPEN' %}selected{% endif %}>Open</option>
+                    <option value="PAUSED" {% if request.GET.status == 'PAUSED' %}selected{% endif %}>Paused</option>
+                    <option value="CLOSED" {% if request.GET.status == 'CLOSED' %}selected{% endif %}>Closed</option>
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Job Type</label>
+                <select name="job_type" class="form-control">
+                    <option value="">All Types</option>
+                    <option value="FULL_TIME" {% if request.GET.job_type == 'FULL_TIME' %}selected{% endif %}>Full-time</option>
+                    <option value="PART_TIME" {% if request.GET.job_type == 'PART_TIME' %}selected{% endif %}>Part-time</option>
+                    <option value="CONTRACT" {% if request.GET.job_type == 'CONTRACT' %}selected{% endif %}>Contract</option>
+                    <option value="INTERNSHIP" {% if request.GET.job_type == 'INTERNSHIP' %}selected{% endif %}>Internship</option>
+                    <option value="REMOTE" {% if request.GET.job_type == 'REMOTE' %}selected{% endif %}>Remote</option>
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Experience</label>
+                <select name="experience_level" class="form-control">
+                    <option value="">All Levels</option>
+                    <option value="ENTRY" {% if request.GET.experience_level == 'ENTRY' %}selected{% endif %}>Entry Level</option>
+                    <option value="MID" {% if request.GET.experience_level == 'MID' %}selected{% endif %}>Mid Level</option>
+                    <option value="SENIOR" {% if request.GET.experience_level == 'SENIOR' %}selected{% endif %}>Senior</option>
+                    <option value="LEAD" {% if request.GET.experience_level == 'LEAD' %}selected{% endif %}>Lead</option>
+                    <option value="EXECUTIVE" {% if request.GET.experience_level == 'EXECUTIVE' %}selected{% endif %}>Executive</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                <a href="{% url 'job_list' %}" class="btn btn-secondary"><i class="fas fa-times"></i> Clear</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Results count -->
+{% if jobs %}
+<p style="color: #6b7280; margin-bottom: 1rem;">Showing {{ jobs|length }} job{{ jobs|length|pluralize }}</p>
+{% endif %}
+
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Department</th>
+                <th>Location</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Applications</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for job in jobs %}
+            <tr>
+                <td>
+                    <a href="{% url 'job_detail' job.pk %}" style="font-weight: 500;">{{ job.title }}</a>
+                    {% if job.skills.exists %}
+                    <div style="margin-top: 0.25rem;">
+                        {% for skill in job.skills.all|slice:":3" %}
+                        <span style="display: inline-block; background: #e5e7eb; color: #374151; padding: 0.125rem 0.5rem; border-radius: 10px; font-size: 0.75rem; margin-right: 0.25rem;">{{ skill.name }}</span>
+                        {% endfor %}
+                        {% if job.skills.count > 3 %}
+                        <span style="font-size: 0.75rem; color: #6b7280;">+{{ job.skills.count|add:"-3" }} more</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </td>
+                <td>{{ job.department }}</td>
+                <td><i class="fas fa-map-marker-alt" style="color: #9ca3af; margin-right: 0.25rem;"></i>{{ job.location }}</td>
+                <td>
+                    {% if job.job_type == 'FULL_TIME' %}
+                        <span class="badge badge-info">Full-time</span>
+                    {% elif job.job_type == 'PART_TIME' %}
+                        <span class="badge badge-secondary">Part-time</span>
+                    {% elif job.job_type == 'CONTRACT' %}
+                        <span class="badge badge-warning">Contract</span>
+                    {% elif job.job_type == 'INTERNSHIP' %}
+                        <span class="badge badge-primary">Internship</span>
+                    {% elif job.job_type == 'REMOTE' %}
+                        <span class="badge badge-success">Remote</span>
+                    {% else %}
+                        <span class="badge badge-secondary">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if job.status == 'OPEN' %}
+                        <span class="badge badge-success">Open</span>
+                    {% elif job.status == 'CLOSED' %}
+                        <span class="badge badge-danger">Closed</span>
+                    {% elif job.status == 'PAUSED' %}
+                        <span class="badge badge-warning">Paused</span>
+                    {% else %}
+                        <span class="badge badge-secondary">Draft</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-weight: 500;">{{ job.applications.count }}</span>
+                    {% if job.max_applications %}
+                    <span style="color: #6b7280; font-size: 0.875rem;">/ {{ job.max_applications }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ job.created_at|date:"M d, Y" }}</td>
+                <td>
+                    <div class="dropdown d-inline-block">
+                        <button class="btn btn-sm btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'job_detail' job.pk %}">
+                                <i class="fas fa-eye me-2"></i>View Details
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'job_update' job.pk %}">
+                                <i class="fas fa-edit me-2"></i>Edit
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'application_list' %}?job={{ job.pk }}">
+                                <i class="fas fa-users me-2"></i>View Applications
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'advanced_scoring' job.pk %}">
+                                <i class="fas fa-chart-line me-2 text-primary"></i>Advanced Scoring
+                            </a></li>
+                            <li><a class="dropdown-item" href="{% url 'shortlist_candidates' job.pk %}">
+                                <i class="fas fa-user-check me-2 text-success"></i>Shortlist Candidates
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="{% url 'job_delete' job.pk %}">
+                                <i class="fas fa-trash me-2"></i>Delete
+                            </a></li>
+                        </ul>
+                    </div>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="8" class="empty-state">
+                    <i class="fas fa-briefcase" style="font-size: 2rem; color: #d1d5db; margin-bottom: 0.5rem;"></i>
+                    <p>No jobs found{% if request.GET.search or request.GET.status or request.GET.job_type or request.GET.experience_level %} matching your filters{% endif %}.</p>
+                    {% if not request.GET.search and not request.GET.status %}
+                    <a href="{% url 'job_create' %}">Create your first job</a>
+                    {% else %}
+                    <a href="{% url 'job_list' %}">Clear filters</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

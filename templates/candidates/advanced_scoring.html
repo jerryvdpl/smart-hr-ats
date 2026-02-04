@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Advanced Scoring - {{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="fas fa-chart-line me-2"></i>Advanced Candidate Scoring</h2>
+            <p class="text-muted">
+                Explainable AI-powered scoring for <strong>{{ job.title }}</strong>
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'shortlist_candidates' job.pk %}" class="btn btn-success me-2">
+                <i class="fas fa-user-check me-1"></i> Shortlist View
+            </a>
+            <a href="{% url 'application_list' %}?job={{ job.pk }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Back to Applications
+            </a>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card bg-primary text-white h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.total }}</h3>
+                    <small>Total Scored</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-info text-white h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.average_score }}%</h3>
+                    <small>Average Score</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-success text-white h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.strong_matches }}</h3>
+                    <small>Strong Matches</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-warning text-dark h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.good_matches }}</h3>
+                    <small>Good Matches</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-secondary text-white h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.potential }}</h3>
+                    <small>Potential</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card bg-danger text-white h-100">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.not_recommended }}</h3>
+                    <small>Not Recommended</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scoring Weights Configuration -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-sliders-h me-2"></i>Scoring Weights Configuration
+                <button class="btn btn-sm btn-outline-primary float-end" type="button" data-bs-toggle="collapse" data-bs-target="#weightsCollapse">
+                    <i class="fas fa-cog"></i> Customize
+                </button>
+            </h5>
+        </div>
+        <div class="collapse" id="weightsCollapse">
+            <div class="card-body">
+                <form method="post" class="row g-3">
+                    {% csrf_token %}
+                    <div class="col-md-3">
+                        <label class="form-label">Skills Weight</label>
+                        <input type="number" step="0.05" min="0" max="1" name="weight_skills" 
+                               class="form-control" value="{{ weights.skills }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Experience Weight</label>
+                        <input type="number" step="0.05" min="0" max="1" name="weight_experience" 
+                               class="form-control" value="{{ weights.experience }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Education Weight</label>
+                        <input type="number" step="0.05" min="0" max="1" name="weight_education" 
+                               class="form-control" value="{{ weights.education }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Keywords Weight</label>
+                        <input type="number" step="0.05" min="0" max="1" name="weight_keywords" 
+                               class="form-control" value="{{ weights.keywords }}">
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-sync me-1"></i> Recalculate Scores
+                        </button>
+                        <small class="text-muted ms-2">Weights will be normalized to sum to 1.0</small>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col">
+                    <span class="badge bg-primary fs-6">Skills: {{ weights.skills|floatformat:0|default:"40" }}%</span>
+                </div>
+                <div class="col">
+                    <span class="badge bg-info fs-6">Experience: {{ weights.experience|floatformat:0|default:"30" }}%</span>
+                </div>
+                <div class="col">
+                    <span class="badge bg-secondary fs-6">Education: {{ weights.education|floatformat:0|default:"15" }}%</span>
+                </div>
+                <div class="col">
+                    <span class="badge bg-warning text-dark fs-6">Keywords: {{ weights.keywords|floatformat:0|default:"15" }}%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Candidate Scoring Results -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-users me-2"></i>Candidate Rankings</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if scored_candidates %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="60">Rank</th>
+                            <th>Candidate</th>
+                            <th width="100" class="text-center">Overall</th>
+                            <th width="80" class="text-center">Skills</th>
+                            <th width="80" class="text-center">Exp</th>
+                            <th width="80" class="text-center">Edu</th>
+                            <th width="80" class="text-center">Keywords</th>
+                            <th width="140">Recommendation</th>
+                            <th width="100">Confidence</th>
+                            <th width="150">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in scored_candidates %}
+                        <tr>
+                            <td>
+                                {% if item.rank <= 3 %}
+                                <span class="badge bg-{% if item.rank == 1 %}warning{% elif item.rank == 2 %}secondary{% else %}dark{% endif %} fs-6">
+                                    #{{ item.rank }}
+                                </span>
+                                {% else %}
+                                <span class="text-muted">#{{ item.rank }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'candidate_detail' item.candidate.pk %}">
+                                    <strong>{{ item.candidate.full_name }}</strong>
+                                </a>
+                                <br>
+                                <small class="text-muted">{{ item.candidate.email }}</small>
+                            </td>
+                            <td class="text-center">
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar 
+                                        {% if item.result.overall_score >= 80 %}bg-success
+                                        {% elif item.result.overall_score >= 65 %}bg-info
+                                        {% elif item.result.overall_score >= 50 %}bg-warning
+                                        {% else %}bg-danger{% endif %}"
+                                        style="width: {{ item.result.overall_score }}%">
+                                        {{ item.result.overall_score }}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-center">{{ item.result.skills_score|floatformat:0 }}%</td>
+                            <td class="text-center">{{ item.result.experience_score|floatformat:0 }}%</td>
+                            <td class="text-center">{{ item.result.education_score|floatformat:0 }}%</td>
+                            <td class="text-center">{{ item.result.keyword_score|floatformat:0 }}%</td>
+                            <td>
+                                {% if item.result.recommendation == 'strong_match' %}
+                                <span class="badge bg-success"><i class="fas fa-star me-1"></i>Strong Match</span>
+                                {% elif item.result.recommendation == 'good_match' %}
+                                <span class="badge bg-info"><i class="fas fa-thumbs-up me-1"></i>Good Match</span>
+                                {% elif item.result.recommendation == 'potential' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-question-circle me-1"></i>Potential</span>
+                                {% else %}
+                                <span class="badge bg-secondary"><i class="fas fa-times-circle me-1"></i>Not Recommended</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if item.result.confidence_level == 'high' %}
+                                <span class="text-success"><i class="fas fa-check-circle"></i> High</span>
+                                {% elif item.result.confidence_level == 'medium' %}
+                                <span class="text-warning"><i class="fas fa-minus-circle"></i> Medium</span>
+                                {% else %}
+                                <span class="text-danger"><i class="fas fa-exclamation-circle"></i> Low</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" 
+                                        data-bs-target="#detailModal{{ forloop.counter }}">
+                                    <i class="fas fa-eye"></i> Details
+                                </button>
+                                <a href="{% url 'application_detail' item.application.pk %}" 
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="fas fa-file-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No applications to score for this job.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modals -->
+{% for item in scored_candidates %}
+<div class="modal fade" id="detailModal{{ forloop.counter }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-chart-bar me-2"></i>Scoring Details - {{ item.candidate.full_name }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Score Breakdown -->
+                <h6 class="border-bottom pb-2 mb-3">Score Breakdown</h6>
+                <div class="row mb-4">
+                    <div class="col-md-3 text-center">
+                        <div class="display-4 text-primary">{{ item.result.overall_score }}%</div>
+                        <small class="text-muted">Overall Score</small>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="mb-2">
+                            <label class="small">Skills ({{ weights.skills|floatformat:0 }}% weight)</label>
+                            <div class="progress">
+                                <div class="progress-bar bg-primary" style="width: {{ item.result.skills_score }}%">
+                                    {{ item.result.skills_score }}%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small">Experience ({{ weights.experience|floatformat:0 }}% weight)</label>
+                            <div class="progress">
+                                <div class="progress-bar bg-info" style="width: {{ item.result.experience_score }}%">
+                                    {{ item.result.experience_score }}%
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="small">Education ({{ weights.education|floatformat:0 }}% weight)</label>
+                            <div class="progress">
+                                <div class="progress-bar bg-secondary" style="width: {{ item.result.education_score }}%">
+                                    {{ item.result.education_score }}%
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="small">Keywords ({{ weights.keywords|floatformat:0 }}% weight)</label>
+                            <div class="progress">
+                                <div class="progress-bar bg-warning" style="width: {{ item.result.keyword_score }}%">
+                                    {{ item.result.keyword_score }}%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Skills Analysis -->
+                <h6 class="border-bottom pb-2 mb-3">Skills Analysis</h6>
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <strong class="text-success">Matched Skills</strong>
+                        <ul class="list-unstyled mt-2">
+                            {% for skill in item.result.matched_skills %}
+                            <li>
+                                <i class="fas fa-check-circle text-success me-1"></i>
+                                {{ skill.skill }}
+                                <small class="text-muted">({{ skill.match_type }})</small>
+                            </li>
+                            {% empty %}
+                            <li class="text-muted">No matched skills</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <strong class="text-danger">Missing Skills</strong>
+                        <ul class="list-unstyled mt-2">
+                            {% for skill in item.result.missing_skills %}
+                            <li><i class="fas fa-times-circle text-danger me-1"></i>{{ skill }}</li>
+                            {% empty %}
+                            <li class="text-muted">No missing skills</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <strong class="text-info">Extra Skills</strong>
+                        <ul class="list-unstyled mt-2">
+                            {% for skill in item.result.extra_skills %}
+                            <li><i class="fas fa-plus-circle text-info me-1"></i>{{ skill }}</li>
+                            {% empty %}
+                            <li class="text-muted">No extra skills</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Experience Match -->
+                {% if item.result.experience_match %}
+                <h6 class="border-bottom pb-2 mb-3">Experience Match</h6>
+                <div class="alert {% if item.result.experience_match.meets_requirement %}alert-success{% else %}alert-warning{% endif %}">
+                    <i class="fas fa-briefcase me-2"></i>
+                    {{ item.result.experience_match.explanation }}
+                </div>
+                {% endif %}
+                
+                <!-- Summary -->
+                <h6 class="border-bottom pb-2 mb-3">Summary</h6>
+                <p>{{ item.result.explanation_summary }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="{% url 'application_detail' item.application.pk %}" class="btn btn-primary">
+                    View Full Application
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

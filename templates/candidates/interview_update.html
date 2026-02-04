@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Interview - {{ interview.application.candidate.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Edit Interview
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Interview Info -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Candidate:</strong> {{ interview.application.candidate.full_name }}<br>
+                                <strong>Position:</strong> {{ interview.application.job.title }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Round:</strong> {{ interview.round_number }}<br>
+                                <strong>Status:</strong> 
+                                <span class="badge {% if interview.status == 'COMPLETED' %}bg-success{% elif interview.status == 'CANCELLED' %}bg-danger{% else %}bg-primary{% endif %}">
+                                    {{ interview.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update">
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Interview Type <span class="text-danger">*</span></label>
+                                <select name="interview_type" class="form-select" required>
+                                    {% for value, label in type_choices %}
+                                    <option value="{{ value }}" {% if interview.interview_type == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Title</label>
+                                <input type="text" name="title" class="form-control" value="{{ interview.title }}">
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Date <span class="text-danger">*</span></label>
+                                <input type="date" name="scheduled_date" class="form-control" required 
+                                       value="{{ interview.scheduled_at|date:'Y-m-d' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Time <span class="text-danger">*</span></label>
+                                <input type="time" name="scheduled_time" class="form-control" required 
+                                       value="{{ interview.scheduled_at|date:'H:i' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Duration (minutes)</label>
+                                <select name="duration" class="form-select">
+                                    <option value="30" {% if interview.duration_minutes == 30 %}selected{% endif %}>30 minutes</option>
+                                    <option value="45" {% if interview.duration_minutes == 45 %}selected{% endif %}>45 minutes</option>
+                                    <option value="60" {% if interview.duration_minutes == 60 %}selected{% endif %}>1 hour</option>
+                                    <option value="90" {% if interview.duration_minutes == 90 %}selected{% endif %}>1.5 hours</option>
+                                    <option value="120" {% if interview.duration_minutes == 120 %}selected{% endif %}>2 hours</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Location / Meeting Link</label>
+                            <input type="text" name="location" class="form-control" value="{{ interview.location }}">
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Primary Interviewer <span class="text-danger">*</span></label>
+                                <select name="primary_interviewer" class="form-select" required>
+                                    <option value="">Select interviewer...</option>
+                                    {% for user in interviewers %}
+                                    <option value="{{ user.pk }}" {% if interview.primary_interviewer_id == user.pk %}selected{% endif %}>
+                                        {{ user.get_full_name }} ({{ user.role }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Additional Interviewers</label>
+                                <select name="additional_interviewers" class="form-select" multiple size="4">
+                                    {% for user in interviewers %}
+                                    <option value="{{ user.pk }}" {% if user in interview.additional_interviewers.all %}selected{% endif %}>
+                                        {{ user.get_full_name }} ({{ user.role }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Description / Agenda</label>
+                            <textarea name="description" class="form-control" rows="3">{{ interview.description }}</textarea>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Internal Notes (HR only)</label>
+                            <textarea name="internal_notes" class="form-control" rows="2">{{ interview.internal_notes }}</textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'interview_detail' interview.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Save Changes
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <!-- Quick Actions -->
+                    {% if interview.status in 'SCHEDULED,CONFIRMED' %}
+                    <hr class="mt-4">
+                    <h5>Quick Actions</h5>
+                    <form method="post" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="complete" class="btn btn-success">
+                            <i class="fas fa-check me-1"></i> Mark Completed
+                        </button>
+                        <button type="submit" name="action" value="reschedule" class="btn btn-warning">
+                            <i class="fas fa-clock me-1"></i> Reschedule
+                        </button>
+                        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                            <i class="fas fa-times me-1"></i> Cancel Interview
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Cancel Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Cancel Interview</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel this interview?</p>
+                    <div class="mb-3">
+                        <label class="form-label">Reason (optional)</label>
+                        <textarea name="cancel_reason" class="form-control" rows="2" placeholder="Cancellation reason..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" name="action" value="cancel" class="btn btn-danger">
+                        <i class="fas fa-times me-1"></i> Cancel Interview
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Terminate Employee - {{ employee.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'employee_detail' employee.pk %}" style="color: #6b7280; text-decoration: none; font-size: 0.875rem;">
+            <i class="fas fa-arrow-left"></i> Back to Employee
+        </a>
+        <h1 class="page-title" style="margin-top: 0.5rem; color: #ef4444;">Terminate Employee</h1>
+    </div>
+</div>
+
+<div style="max-width: 600px;">
+    <div class="card">
+        <div class="card-header" style="background: #fef2f2; border-bottom: 1px solid #fecaca;">
+            <span style="color: #dc2626;"><i class="fas fa-exclamation-triangle" style="margin-right: 0.5rem;"></i> Termination Warning</span>
+        </div>
+        <div class="card-body">
+            <div style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <p style="margin: 0 0 0.5rem;"><strong>Employee:</strong> {{ employee.full_name }}</p>
+                <p style="margin: 0 0 0.5rem;"><strong>ID:</strong> {{ employee.employee_id }}</p>
+                <p style="margin: 0 0 0.5rem;"><strong>Position:</strong> {{ employee.job_title }}</p>
+                <p style="margin: 0;"><strong>Hire Date:</strong> {{ employee.hire_date|date:"M d, Y" }}</p>
+            </div>
+            
+            <p style="color: #6b7280; margin-bottom: 1.5rem;">
+                This action will mark the employee as terminated or resigned. The employee record will be kept for historical purposes.
+            </p>
+            
+            <form method="post" action="{% url 'employee_terminate' employee.pk %}">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="status">Termination Type *</label>
+                    <select name="status" id="status" class="form-control" required>
+                        <option value="TERMINATED">Terminated</option>
+                        <option value="RESIGNED">Resigned</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="termination_date">Termination Date *</label>
+                    <input type="date" name="termination_date" id="termination_date" class="form-control" required value="{% now 'Y-m-d' %}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="reason">Reason</label>
+                    <textarea name="reason" id="reason" class="form-control" rows="4" placeholder="Enter termination reason..."></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+                    <button type="submit" class="btn btn-danger" style="flex: 1;">
+                        <i class="fas fa-user-slash"></i> Confirm Termination
+                    </button>
+                    <a href="{% url 'employee_detail' employee.pk %}" class="btn btn-secondary" style="flex: 1;">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

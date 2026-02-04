@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Scoring Weights - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark mb-1">
+                    <i class="fas fa-balance-scale me-2"></i>Scoring Weights
+                </h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                        <li class="breadcrumb-item active text-muted">Scoring Weights</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="{% url 'scoring_create' %}" class="btn btn-warning">
+                <i class="fas fa-plus me-2"></i>Add Weight
+            </a>
+        </div>
+    </div>
+
+    <!-- Info Card -->
+    <div class="card border-0 shadow-sm border-info mb-4">
+        <div class="card-body bg-light">
+            <div class="row align-items-center">
+                <div class="col-md-1 text-center">
+                    <i class="fas fa-info-circle fa-2x text-info"></i>
+                </div>
+                <div class="col-md-11">
+                    <h6 class="text-dark mb-1">How Scoring Works</h6>
+                    <p class="text-muted mb-0">
+                        Scoring weights determine how much each evaluation category contributes to a candidate's overall score.
+                        A higher weight means that category has more influence on the final score.
+                        For example, if "Skills Match" has a weight of 3x and "Experience" has 2x, skills will be weighted 50% more in the final calculation.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% if weights %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th>Weight</th>
+                            <th>Description</th>
+                            <th>Auto Score</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for weight in weights %}
+                        <tr>
+                            <td>
+                                <span class="text-dark">{{ weight.get_category_display }}</span>
+                                <br>
+                                <small class="text-muted">{{ weight.category }}</small>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress flex-grow-1 bg-light" style="height: 8px; width: 100px;">
+                                        <div class="progress-bar bg-warning" style="width: {{ weight.weight|floatformat:0 }}0%;"></div>
+                                    </div>
+                                    <span class="badge bg-warning text-dark ms-2">{{ weight.weight }}x</span>
+                                </div>
+                            </td>
+                            <td class="text-muted">{{ weight.description|truncatechars:50|default:'-' }}</td>
+                            <td>
+                                {% if weight.auto_score %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-robot me-1"></i>Enabled
+                                </span>
+                                {% else %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-user me-1"></i>Manual
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if weight.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'scoring_edit' weight.pk %}" class="btn btn-outline-warning" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'scoring_delete' weight.pk %}" class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Weight Distribution Chart -->
+            <div class="mt-4">
+                <h6 class="text-white mb-3">Weight Distribution</h6>
+                <div class="row">
+                    {% for weight in weights %}
+                    {% if weight.is_active %}
+                    <div class="col-md-4 col-lg-3 mb-3">
+                        <div class="p-3 bg-secondary rounded text-center">
+                            <div class="display-6 text-warning">{{ weight.weight }}x</div>
+                            <small class="text-white">{{ weight.get_category_display }}</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-balance-scale fa-4x text-muted mb-3"></i>
+                <h4 class="text-white">No Scoring Weights Found</h4>
+                <p class="text-muted">Create scoring weights to define how candidates are evaluated.</p>
+                <a href="{% url 'scoring_create' %}" class="btn btn-warning">
+                    <i class="fas fa-plus me-2"></i>Create First Weight
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

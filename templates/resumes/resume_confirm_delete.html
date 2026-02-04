@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Resume - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 2rem auto; text-align: center; padding: 2rem;">
+    <div style="width: 80px; height: 80px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+        <i class="fas fa-trash-alt" style="font-size: 2rem; color: #dc2626;"></i>
+    </div>
+    
+    <h2 style="color: #dc2626; margin-bottom: 1rem;">Delete Resume</h2>
+    
+    <p style="margin-bottom: 0.5rem;">Are you sure you want to delete:</p>
+    <p style="font-weight: 600; font-size: 1.1rem; margin-bottom: 1rem;">
+        {% if resume.file_extension == '.pdf' %}
+        <i class="fas fa-file-pdf" style="color: #ef4444;"></i>
+        {% elif resume.file_extension == '.docx' or resume.file_extension == '.doc' %}
+        <i class="fas fa-file-word" style="color: #2563eb;"></i>
+        {% else %}
+        <i class="fas fa-file" style="color: #6b7280;"></i>
+        {% endif %}
+        {{ resume.original_filename }}
+    </p>
+    
+    <div class="alert alert-warning" style="text-align: left; margin-bottom: 1.5rem; font-size: 0.9rem;">
+        <strong><i class="fas fa-exclamation-triangle"></i> Warning:</strong>
+        <ul style="margin: 0.5rem 0 0 0; padding-left: 1.5rem;">
+            <li>This will permanently delete the resume file</li>
+            <li>Any extracted text data will be lost</li>
+            <li>This action cannot be undone</li>
+        </ul>
+    </div>
+    
+    <p style="color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem;">
+        <strong>Candidate:</strong> {{ resume.candidate.full_name }}<br>
+        <strong>Uploaded:</strong> {{ resume.uploaded_at|date:"M d, Y" }}<br>
+        <strong>Size:</strong> {{ resume.file_size_formatted }}
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="return_to" value="{{ request.GET.return_to }}">
+        
+        <div style="display: flex; gap: 1rem; justify-content: center;">
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Yes, Delete Resume
+            </button>
+            <a href="{% url 'resume_detail' resume.pk %}" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

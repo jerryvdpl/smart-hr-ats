@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Log - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Activity Log</h1>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem">
+    <form method="get" style="display: flex; gap: 1rem; align-items: center">
+        <select name="action" class="form-control" style="width: 150px">
+            <option value="">All Actions</option>
+            <option value="CREATE" {% if request.GET.action == "CREATE" %}selected{% endif %}>Create</option>
+            <option value="UPDATE" {% if request.GET.action == "UPDATE" %}selected{% endif %}>Update</option>
+            <option value="DELETE" {% if request.GET.action == "DELETE" %}selected{% endif %}>Delete</option>
+            <option value="VIEW" {% if request.GET.action == "VIEW" %}selected{% endif %}>View</option>
+            <option value="STATUS_CHANGE" {% if request.GET.action == "STATUS_CHANGE" %}selected{% endif %}>Status Change</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Filter</button>
+    </form>
+</div>
+
+<div class="card">
+    {% if logs %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Object Type</th>
+                <th>Object ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log.timestamp|date:"M d, Y H:i:s" }}</td>
+                <td>{{ log.user.username|default:"System" }}</td>
+                <td>
+                    {% if log.action == 'CREATE' %}
+                    <span class="badge badge-success">Create</span>
+                    {% elif log.action == 'UPDATE' %}
+                    <span class="badge badge-info">Update</span>
+                    {% elif log.action == 'DELETE' %}
+                    <span class="badge badge-danger">Delete</span>
+                    {% else %}
+                    <span class="badge badge-secondary">{{ log.action }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ log.model_name }}</td>
+                <td>{{ log.object_id }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <h3>No Activity Recorded</h3>
+        <p>Activity will be logged as users interact with the system</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

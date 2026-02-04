@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+
+{% block title %}Company Profile - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-dark mb-1">
+                <i class="fas fa-building me-2"></i>Company Profile
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                    <li class="breadcrumb-item active text-muted">Company Profile</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div class="row">
+            <!-- Basic Info -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 text-dark">
+                            <i class="fas fa-info-circle me-2"></i>Basic Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Company Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control" 
+                                       value="{{ profile.name }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Tagline</label>
+                                <input type="text" name="tagline" class="form-control" 
+                                       value="{{ profile.tagline }}" placeholder="Your company slogan">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Description</label>
+                            <textarea name="description" class="form-control" 
+                                      rows="3" placeholder="Brief company description">{{ profile.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 text-dark">
+                            <i class="fas fa-address-card me-2"></i>Contact Information
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="fas fa-envelope"></i>
+                                    </span>
+                                    <input type="email" name="email" class="form-control" 
+                                           value="{{ profile.email }}" placeholder="contact@company.com">
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Phone</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="fas fa-phone"></i>
+                                    </span>
+                                    <input type="text" name="phone" class="form-control" 
+                                           value="{{ profile.phone }}" placeholder="+1 (555) 123-4567">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Website</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="fas fa-globe"></i>
+                                </span>
+                                <input type="url" name="website" class="form-control" 
+                                       value="{{ profile.website }}" placeholder="https://www.company.com">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Address</label>
+                            <textarea name="address" class="form-control" 
+                                      rows="2" placeholder="Company address">{{ profile.address }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Links -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 text-dark">
+                            <i class="fas fa-share-alt me-2"></i>Social Media
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">LinkedIn</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="fab fa-linkedin"></i>
+                                    </span>
+                                    <input type="url" name="linkedin" class="form-control" 
+                                           value="{{ profile.linkedin }}" placeholder="LinkedIn URL">
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">Twitter</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="fab fa-twitter"></i>
+                                    </span>
+                                    <input type="url" name="twitter" class="form-control" 
+                                           value="{{ profile.twitter }}" placeholder="Twitter URL">
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">Facebook</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="fab fa-facebook"></i>
+                                    </span>
+                                    <input type="url" name="facebook" class="form-control" 
+                                           value="{{ profile.facebook }}" placeholder="Facebook URL">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Branding & Settings -->
+            <div class="col-lg-4">
+                <!-- Logo & Branding -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 text-dark">
+                            <i class="fas fa-palette me-2"></i>Branding
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4 text-center">
+                            {% if profile.logo %}
+                            <img src="{{ profile.logo.url }}" alt="Company Logo" class="img-fluid rounded mb-2" style="max-height: 100px;">
+                            {% else %}
+                            <div class="rounded p-4 mb-2" style="background: linear-gradient(135deg, {{ profile.primary_color }}, {{ profile.secondary_color }});">
+                                <i class="fas fa-building fa-3x text-white"></i>
+                            </div>
+                            {% endif %}
+                            <label class="form-label text-dark d-block">Company Logo</label>
+                            <input type="file" name="logo" class="form-control" accept="image/*">
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label text-dark">Primary Color</label>
+                                <input type="color" name="primary_color" class="form-control form-control-color w-100" 
+                                       value="{{ profile.primary_color }}" style="height: 50px;">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-dark">Secondary Color</label>
+                                <input type="color" name="secondary_color" class="form-control form-control-color w-100" 
+                                       value="{{ profile.secondary_color }}" style="height: 50px;">
+                            </div>
+                        </div>
+
+                        <!-- Color Preview -->
+                        <div class="p-3 rounded mb-3" style="background: linear-gradient(135deg, {{ profile.primary_color }}, {{ profile.secondary_color }});">
+                            <small class="text-white">Brand Color Preview</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Regional Settings -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 text-dark">
+                            <i class="fas fa-globe-asia me-2"></i>Regional Settings
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Timezone</label>
+                            <select name="timezone" class="form-select">
+                                <option value="UTC" {% if profile.timezone == 'UTC' %}selected{% endif %}>UTC</option>
+                                <option value="Asia/Kolkata" {% if profile.timezone == 'Asia/Kolkata' %}selected{% endif %}>Asia/Kolkata (IST)</option>
+                                <option value="America/New_York" {% if profile.timezone == 'America/New_York' %}selected{% endif %}>America/New_York (EST)</option>
+                                <option value="America/Los_Angeles" {% if profile.timezone == 'America/Los_Angeles' %}selected{% endif %}>America/Los_Angeles (PST)</option>
+                                <option value="Europe/London" {% if profile.timezone == 'Europe/London' %}selected{% endif %}>Europe/London (GMT)</option>
+                                <option value="Europe/Paris" {% if profile.timezone == 'Europe/Paris' %}selected{% endif %}>Europe/Paris (CET)</option>
+                                <option value="Asia/Tokyo" {% if profile.timezone == 'Asia/Tokyo' %}selected{% endif %}>Asia/Tokyo (JST)</option>
+                                <option value="Asia/Singapore" {% if profile.timezone == 'Asia/Singapore' %}selected{% endif %}>Asia/Singapore (SGT)</option>
+                                <option value="Australia/Sydney" {% if profile.timezone == 'Australia/Sydney' %}selected{% endif %}>Australia/Sydney (AEST)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Save Button -->
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-save me-2"></i>Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

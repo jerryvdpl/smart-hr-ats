@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}ATS Result - {{ application.candidate.full_name }} - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'ats_analysis_detail' result.analysis.pk %}" style="color: #6b7280; text-decoration: none; font-size: 0.875rem;">
+            <i class="fas fa-arrow-left"></i> Back to Analysis Results
+        </a>
+        <h1 class="page-title" style="margin-top: 0.5rem;">
+            <i class="fas fa-user-check"></i> ATS Result Details
+        </h1>
+        <p style="color: #6b7280; margin-top: 0.25rem;">
+            {{ application.candidate.full_name }} &bull; {{ job.title }}
+        </p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <a href="{% url 'candidate_detail' application.candidate.pk %}" class="btn btn-secondary">
+            <i class="fas fa-user"></i> View Candidate
+        </a>
+        <a href="{% url 'application_detail' application.pk %}" class="btn btn-primary">
+            <i class="fas fa-file-alt"></i> View Application
+        </a>
+    </div>
+</div>
+
+<!-- Score Summary -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card" style="padding: 1.5rem; text-align: center; border-top: 4px solid {% if result.overall_score >= 80 %}#10b981{% elif result.overall_score >= 65 %}#22c55e{% elif result.overall_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};">
+        <div style="font-size: 2.5rem; font-weight: 700; color: {% if result.overall_score >= 80 %}#10b981{% elif result.overall_score >= 65 %}#22c55e{% elif result.overall_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};">
+            {{ result.overall_score|floatformat:0 }}%
+        </div>
+        <div style="color: #6b7280; font-size: 0.875rem; margin-top: 0.25rem;">Overall Match Score</div>
+        <div style="margin-top: 0.5rem;">
+            {% if result.recommendation == 'strong_match' %}
+            <span class="badge badge-success"><i class="fas fa-star"></i> Strong Match</span>
+            {% elif result.recommendation == 'good_match' %}
+            <span class="badge" style="background: #22c55e; color: white;"><i class="fas fa-check"></i> Good Match</span>
+            {% elif result.recommendation == 'potential' %}
+            <span class="badge badge-warning"><i class="fas fa-question"></i> Potential</span>
+            {% else %}
+            <span class="badge badge-secondary"><i class="fas fa-times"></i> Not Recommended</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #4338ca;">{{ result.skills_score|floatformat:0 }}%</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Skills Match</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #0d9488;">{{ result.experience_score|floatformat:0 }}%</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Experience Match</div>
+    </div>
+    <div class="card" style="padding: 1.5rem; text-align: center;">
+        <div style="font-size: 2rem; font-weight: 700; color: #7c3aed;">{{ result.education_score|floatformat:0 }}%</div>
+        <div style="color: #6b7280; font-size: 0.875rem;">Education Match</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+    <!-- Skills Analysis -->
+    <div class="card" style="padding: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-tools" style="color: #4338ca;"></i> Skills Analysis</h3>
+        
+        <!-- Matched Skills -->
+        <div style="margin-bottom: 1.5rem;">
+            <div style="font-weight: 500; color: #10b981; margin-bottom: 0.5rem;">
+                <i class="fas fa-check-circle"></i> Matched Skills ({{ result.matched_skills|length }})
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for skill in result.matched_skills %}
+                <span style="background: #d1fae5; color: #065f46; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem;">
+                    <i class="fas fa-check" style="font-size: 0.75rem;"></i> {{ skill }}
+                </span>
+                {% empty %}
+                <span style="color: #9ca3af;">No matched skills</span>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Missing Skills -->
+        <div style="margin-bottom: 1.5rem;">
+            <div style="font-weight: 500; color: #ef4444; margin-bottom: 0.5rem;">
+                <i class="fas fa-times-circle"></i> Missing Skills ({{ result.missing_skills|length }})
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for skill in result.missing_skills %}
+                <span style="background: #fee2e2; color: #991b1b; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem;">
+                    <i class="fas fa-times" style="font-size: 0.75rem;"></i> {{ skill }}
+                </span>
+                {% empty %}
+                <span style="color: #9ca3af;">No missing skills</span>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Extra Skills -->
+        {% if result.extra_skills %}
+        <div>
+            <div style="font-weight: 500; color: #3b82f6; margin-bottom: 0.5rem;">
+                <i class="fas fa-plus-circle"></i> Additional Skills ({{ result.extra_skills|length }})
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for skill in result.extra_skills %}
+                <span style="background: #dbeafe; color: #1e40af; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem;">
+                    {{ skill }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Experience & Education Details -->
+    <div class="card" style="padding: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-briefcase" style="color: #0d9488;"></i> Experience Analysis</h3>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span style="color: #6b7280;">Required Experience</span>
+                <span style="font-weight: 500;">{{ result.experience_details.required|default:"0" }} years</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span style="color: #6b7280;">Candidate's Experience</span>
+                <span style="font-weight: 500;">{{ result.experience_details.actual|default:"0" }} years</span>
+            </div>
+            <div style="height: 8px; background: #e5e7eb; border-radius: 4px; margin-top: 0.5rem;">
+                <div style="height: 100%; width: {{ result.experience_score }}%; background: {% if result.experience_score >= 100 %}#10b981{% elif result.experience_score >= 70 %}#22c55e{% elif result.experience_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %}; border-radius: 4px;"></div>
+            </div>
+        </div>
+        
+        <h3 style="margin-bottom: 1rem; font-size: 1.1rem; margin-top: 2rem;"><i class="fas fa-graduation-cap" style="color: #7c3aed;"></i> Education Analysis</h3>
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                <span style="color: #6b7280;">Education Score</span>
+                <span style="font-weight: 500;">{{ result.education_score|floatformat:0 }}%</span>
+            </div>
+            <div style="height: 8px; background: #e5e7eb; border-radius: 4px;">
+                <div style="height: 100%; width: {{ result.education_score }}%; background: {% if result.education_score >= 100 %}#10b981{% elif result.education_score >= 70 %}#22c55e{% elif result.education_score >= 50 %}#f59e0b{% else %}#ef4444{% endif %}; border-radius: 4px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Candidate Info -->
+<div class="card" style="margin-top: 1.5rem; padding: 1.5rem;">
+    <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-user"></i> Candidate Information</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Full Name</div>
+            <div style="color: #6b7280;">{{ application.candidate.full_name }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Email</div>
+            <div style="color: #6b7280;">{{ application.candidate.email }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Phone</div>
+            <div style="color: #6b7280;">{{ application.candidate.phone|default:"-" }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Location</div>
+            <div style="color: #6b7280;">{{ application.candidate.location|default:"-" }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Current Position</div>
+            <div style="color: #6b7280;">{{ application.candidate.current_position|default:"-" }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Applied On</div>
+            <div style="color: #6b7280;">{{ application.applied_at|date:"M d, Y" }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Job Requirements Reference -->
+<div class="card" style="margin-top: 1.5rem; padding: 1.5rem;">
+    <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-briefcase"></i> Job Requirements Reference</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.5rem;">Required Skills</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                {% for skill in job.skills_list %}
+                <span style="background: #f3f4f6; color: #374151; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.875rem;">{{ skill }}</span>
+                {% empty %}
+                <span style="color: #9ca3af;">No specific skills listed</span>
+                {% endfor %}
+            </div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Experience Required</div>
+            <div style="color: #6b7280;">{{ job.experience_range }}</div>
+        </div>
+        <div>
+            <div style="font-weight: 500; margin-bottom: 0.25rem;">Experience Level</div>
+            <div style="color: #6b7280;">{{ job.get_experience_level_display }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

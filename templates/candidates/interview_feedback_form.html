@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Submit Feedback - Interview{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-comment-alt me-2"></i>
+                        {% if existing_feedback %}Edit{% else %}Submit{% endif %} Interview Feedback
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Interview Info -->
+                    <div class="alert alert-info mb-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Candidate:</strong> {{ interview.application.candidate.full_name }}<br>
+                                <strong>Position:</strong> {{ interview.application.job.title }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Round:</strong> {{ interview.round_number }} ({{ interview.get_interview_type_display }})<br>
+                                <strong>Date:</strong> {{ interview.scheduled_at|date:"M d, Y g:i A" }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Rating Categories -->
+                        <h5 class="border-bottom pb-2 mb-4">Rating Categories</h5>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Technical Skills</label>
+                                <select name="technical_skills" class="form-select">
+                                    <option value="">N/A</option>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.technical_skills == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Communication</label>
+                                <select name="communication" class="form-select">
+                                    <option value="">N/A</option>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.communication == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Problem Solving</label>
+                                <select name="problem_solving" class="form-select">
+                                    <option value="">N/A</option>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.problem_solving == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Cultural Fit</label>
+                                <select name="cultural_fit" class="form-select">
+                                    <option value="">N/A</option>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.cultural_fit == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Experience Relevance</label>
+                                <select name="experience_relevance" class="form-select">
+                                    <option value="">N/A</option>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.experience_relevance == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Overall Rating <span class="text-danger">*</span></label>
+                                <select name="overall_rating" class="form-select" required>
+                                    {% for value, label in rating_choices %}
+                                    <option value="{{ value }}" {% if existing_feedback.overall_rating == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Detailed Feedback -->
+                        <h5 class="border-bottom pb-2 mb-4">Detailed Feedback</h5>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Key Strengths</label>
+                            <textarea name="strengths" class="form-control" rows="3" 
+                                      placeholder="What are the candidate's strongest points?">{{ existing_feedback.strengths }}</textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Areas for Improvement</label>
+                            <textarea name="weaknesses" class="form-control" rows="3" 
+                                      placeholder="What areas could the candidate improve on?">{{ existing_feedback.weaknesses }}</textarea>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Additional Notes</label>
+                            <textarea name="notes" class="form-control" rows="3" 
+                                      placeholder="Any other observations or comments...">{{ existing_feedback.notes }}</textarea>
+                        </div>
+                        
+                        <!-- Recommendation -->
+                        <h5 class="border-bottom pb-2 mb-4">Final Recommendation</h5>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Your Recommendation <span class="text-danger">*</span></label>
+                            <div class="row">
+                                {% for value, label in recommendation_choices %}
+                                <div class="col-md-4 mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="recommendation" 
+                                               value="{{ value }}" id="rec_{{ value }}" required
+                                               {% if existing_feedback.recommendation == value %}checked{% endif %}>
+                                        <label class="form-check-label" for="rec_{{ value }}">
+                                            {% if value == 'STRONG_YES' %}
+                                            <span class="badge bg-success">{{ label }}</span>
+                                            {% elif value == 'YES' %}
+                                            <span class="badge bg-info">{{ label }}</span>
+                                            {% elif value == 'MAYBE' %}
+                                            <span class="badge bg-warning text-dark">{{ label }}</span>
+                                            {% elif value == 'NO' %}
+                                            <span class="badge bg-secondary">{{ label }}</span>
+                                            {% else %}
+                                            <span class="badge bg-danger">{{ label }}</span>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_private" id="is_private"
+                                       {% if existing_feedback.is_private %}checked{% endif %}>
+                                <label class="form-check-label" for="is_private">
+                                    <i class="fas fa-lock me-1"></i>Make this feedback private (only visible to HR/Admin)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'interview_detail' interview.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-1"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-paper-plane me-1"></i> 
+                                {% if existing_feedback %}Update{% else %}Submit{% endif %} Feedback
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

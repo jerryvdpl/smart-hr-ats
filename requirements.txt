@@ -1,0 +1,29 @@
+# Smart HR ATS - Requirements
+# Install with: pip install -r requirements.txt
+
+# Core Framework
+Django>=6.0.1
+djangorestframework>=3.14.0
+
+# Database (optional - SQLite is default)
+# psycopg2-binary>=2.9.9  # PostgreSQL adapter
+
+# Resume Parsing
+PyPDF2>=3.0.0
+pdfplumber>=0.10.0
+python-docx>=1.0.0
+
+# Image Processing
+Pillow>=10.0.0
+
+# Date/Time Utilities
+python-dateutil>=2.8.0
+
+# Development & Testing
+# pytest>=7.4.0
+# pytest-django>=4.5.0
+# coverage>=7.3.0
+
+# Production (optional)
+# gunicorn>=21.2.0
+# whitenoise>=6.6.0

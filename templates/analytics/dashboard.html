@@ -1,0 +1,343 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics Dashboard - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Analytics Dashboard</h1>
+        <p class="page-subtitle">Real-time insights into your recruitment pipeline</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+        <a href="{% url 'eda_dashboard' %}" class="btn btn-success"><i class="fas fa-chart-line"></i> EDA Analytics</a>
+        <a href="{% url 'export_data' %}" class="btn btn-secondary"><i class="fas fa-download"></i> Export</a>
+        <a href="{% url 'activity_log' %}" class="btn btn-primary"><i class="fas fa-history"></i> Activity Log</a>
+    </div>
+</div>
+
+<!-- Date Range Filter -->
+<div style="margin-bottom: 1.5rem; display: flex; gap: 0.5rem;">
+    <a href="?range=7" class="btn btn-sm {% if date_range == '7' %}btn-primary{% else %}btn-secondary{% endif %}">Last 7 Days</a>
+    <a href="?range=30" class="btn btn-sm {% if date_range == '30' %}btn-primary{% else %}btn-secondary{% endif %}">Last 30 Days</a>
+    <a href="?range=90" class="btn btn-sm {% if date_range == '90' %}btn-primary{% else %}btn-secondary{% endif %}">Last 90 Days</a>
+    <a href="?range=365" class="btn btn-sm {% if date_range == '365' %}btn-primary{% else %}btn-secondary{% endif %}">Last Year</a>
+</div>
+
+<!-- Stats Cards -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+    <div class="card" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">Total Jobs</p>
+                <h2 style="font-size: 2rem; font-weight: 700; color: #1a202c;">{{ job_stats.total }}</h2>
+                <p style="color: #10b981; font-size: 0.8rem; margin-top: 0.5rem;">
+                    <i class="fas fa-circle" style="font-size: 0.5rem;"></i> {{ job_stats.open }} Open
+                </p>
+            </div>
+            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-briefcase" style="color: white; font-size: 1.25rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">Total Candidates</p>
+                <h2 style="font-size: 2rem; font-weight: 700; color: #1a202c;">{{ candidate_stats.total }}</h2>
+                <p style="color: #667eea; font-size: 0.8rem; margin-top: 0.5rem;">
+                    <i class="fas fa-plus"></i> {{ candidate_stats.new_this_month }} this month
+                </p>
+            </div>
+            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-users" style="color: white; font-size: 1.25rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">Applications</p>
+                <h2 style="font-size: 2rem; font-weight: 700; color: #1a202c;">{{ application_stats.total }}</h2>
+                <p style="color: #f59e0b; font-size: 0.8rem; margin-top: 0.5rem;">
+                    <i class="fas fa-clock"></i> {{ application_stats.new_this_week }} this week
+                </p>
+            </div>
+            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #8b5cf6, #7c3aed); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-file-alt" style="color: white; font-size: 1.25rem;"></i>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card" style="padding: 1.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div>
+                <p style="color: #6b7280; font-size: 0.875rem; margin-bottom: 0.5rem;">Hired</p>
+                <h2 style="font-size: 2rem; font-weight: 700; color: #1a202c;">{{ application_stats.hired }}</h2>
+                <p style="color: #10b981; font-size: 0.8rem; margin-top: 0.5rem;">
+                    <i class="fas fa-percentage"></i> {{ conversion_rates.hire_rate|default:"0" }}% rate
+                </p>
+            </div>
+            <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 12px; display: flex; align-items: center; justify-content: center;">
+                <i class="fas fa-trophy" style="color: white; font-size: 1.25rem;"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Two Column Layout -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <!-- Conversion Funnel -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-filter" style="color: #667eea;"></i> Conversion Funnel
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            <div style="margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Applications</span>
+                    <span style="font-size: 0.875rem; font-weight: 600; color: #1a202c;">{{ application_stats.total }}</span>
+                </div>
+                <div style="height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden;">
+                    <div style="width: 100%; height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 5px;"></div>
+                </div>
+            </div>
+            <div style="margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Screening</span>
+                    <span style="font-size: 0.875rem; font-weight: 600; color: #1a202c;">{{ conversion_rates.screening_rate|default:"0" }}%</span>
+                </div>
+                <div style="height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden;">
+                    <div style="width: {{ conversion_rates.screening_rate|default:0 }}%; height: 100%; background: linear-gradient(90deg, #3b82f6, #1d4ed8); border-radius: 5px;"></div>
+                </div>
+            </div>
+            <div style="margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Interview</span>
+                    <span style="font-size: 0.875rem; font-weight: 600; color: #1a202c;">{{ conversion_rates.interview_rate|default:"0" }}%</span>
+                </div>
+                <div style="height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden;">
+                    <div style="width: {{ conversion_rates.interview_rate|default:0 }}%; height: 100%; background: linear-gradient(90deg, #10b981, #059669); border-radius: 5px;"></div>
+                </div>
+            </div>
+            <div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                    <span style="font-size: 0.875rem; font-weight: 500; color: #374151;">Hired</span>
+                    <span style="font-size: 0.875rem; font-weight: 600; color: #1a202c;">{{ conversion_rates.hire_rate|default:"0" }}%</span>
+                </div>
+                <div style="height: 10px; background: #e5e7eb; border-radius: 5px; overflow: hidden;">
+                    <div style="width: {{ conversion_rates.hire_rate|default:0 }}%; height: 100%; background: linear-gradient(90deg, #f59e0b, #d97706); border-radius: 5px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Job Status -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-briefcase" style="color: #10b981;"></i> Job Status Overview
+            </h3>
+        </div>
+        <div style="padding: 1.5rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                <div style="background: #ecfdf5; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #059669;">{{ job_stats.open }}</p>
+                    <p style="font-size: 0.8rem; color: #047857; font-weight: 500;">Open Jobs</p>
+                </div>
+                <div style="background: #fef2f2; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #dc2626;">{{ job_stats.closed }}</p>
+                    <p style="font-size: 0.8rem; color: #b91c1c; font-weight: 500;">Closed Jobs</p>
+                </div>
+                <div style="background: #fefce8; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #ca8a04;">{{ job_stats.draft }}</p>
+                    <p style="font-size: 0.8rem; color: #a16207; font-weight: 500;">Draft Jobs</p>
+                </div>
+                <div style="background: #eff6ff; padding: 1.25rem; border-radius: 10px; text-align: center;">
+                    <p style="font-size: 1.75rem; font-weight: 700; color: #2563eb;">{{ job_stats.new_this_month }}</p>
+                    <p style="font-size: 0.8rem; color: #1d4ed8; font-weight: 500;">New This Month</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Second Row -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <!-- Applications by Status -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-chart-pie" style="color: #8b5cf6;"></i> Applications by Status
+            </h3>
+        </div>
+        <div style="padding: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Count</th>
+                        <th>Distribution</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in status_breakdown %}
+                    <tr>
+                        <td>
+                            {% if item.status == 'NEW' %}
+                                <span class="badge badge-info">NEW</span>
+                            {% elif item.status == 'SCREENING' %}
+                                <span class="badge badge-warning">SCREENING</span>
+                            {% elif item.status == 'INTERVIEW' %}
+                                <span class="badge" style="background: #e0e7ff; color: #4338ca;">INTERVIEW</span>
+                            {% elif item.status == 'HIRED' %}
+                                <span class="badge badge-success">HIRED</span>
+                            {% elif item.status == 'REJECTED' %}
+                                <span class="badge badge-danger">REJECTED</span>
+                            {% else %}
+                                <span class="badge badge-secondary">{{ item.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-weight: 600;">{{ item.count }}</td>
+                        <td>
+                            {% widthratio item.count application_stats.total 100 as pct %}
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="flex: 1; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden;">
+                                    <div style="width: {{ pct }}%; height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); border-radius: 4px;"></div>
+                                </div>
+                                <span style="font-size: 0.8rem; color: #6b7280; min-width: 35px;">{{ pct }}%</span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #9ca3af; padding: 2rem;">
+                            <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                            No applications yet
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Top Jobs -->
+    <div class="card">
+        <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+            <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-trophy" style="color: #f59e0b;"></i> Top Jobs by Applications
+            </h3>
+        </div>
+        <div style="padding: 0;">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Department</th>
+                        <th>Apps</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in top_jobs %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'job_detail' job.pk %}" style="color: #667eea; font-weight: 500; text-decoration: none;">
+                                {{ job.title }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if job.department %}
+                                <span style="color: #6b7280;">{{ job.department.name }}</span>
+                            {% else %}
+                                <span style="color: #d1d5db;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.8rem; font-weight: 600;">
+                                {{ job.app_count }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #9ca3af; padding: 2rem;">
+                            <i class="fas fa-briefcase" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                            No jobs with applications
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-history" style="color: #6b7280;"></i> Recent Activity
+        </h3>
+        <a href="{% url 'activity_log' %}" style="color: #667eea; font-size: 0.875rem; font-weight: 500; text-decoration: none;">
+            View All <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div style="padding: 1rem 1.5rem;">
+        {% for log in recent_activity %}
+        <div style="display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #f3f4f6;">
+            <div style="width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+                {% if log.action == 'CREATE' %}background: #ecfdf5; color: #059669;
+                {% elif log.action == 'UPDATE' %}background: #eff6ff; color: #2563eb;
+                {% elif log.action == 'DELETE' %}background: #fef2f2; color: #dc2626;
+                {% else %}background: #f3f4f6; color: #6b7280;{% endif %}">
+                <i class="fas {% if log.action == 'CREATE' %}fa-plus{% elif log.action == 'UPDATE' %}fa-edit{% elif log.action == 'DELETE' %}fa-trash{% else %}fa-circle{% endif %}"></i>
+            </div>
+            <div style="flex: 1;">
+                <p style="font-size: 0.9rem; color: #374151; margin-bottom: 0.25rem;">
+                    <strong style="color: #1a202c;">{{ log.action }}</strong> — {{ log.details|truncatechars:60 }}
+                </p>
+                <p style="font-size: 0.8rem; color: #9ca3af;">
+                    {% if log.user %}
+                        <i class="fas fa-user"></i> {{ log.user.username }} · 
+                    {% endif %}
+                    <i class="fas fa-clock"></i> {{ log.timestamp|timesince }} ago
+                </p>
+            </div>
+        </div>
+        {% empty %}
+        <div style="text-align: center; color: #9ca3af; padding: 2rem;">
+            <i class="fas fa-history" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+            No recent activity
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem;">
+    <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+        <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 0.5rem;">In Progress</p>
+        <h2 style="font-size: 2rem; font-weight: 700;">{{ application_stats.in_progress }}</h2>
+        <p style="font-size: 0.8rem; opacity: 0.75; margin-top: 0.25rem;">Active applications</p>
+    </div>
+    <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, #ef4444, #dc2626); color: white;">
+        <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 0.5rem;">Rejected</p>
+        <h2 style="font-size: 2rem; font-weight: 700;">{{ application_stats.rejected }}</h2>
+        <p style="font-size: 0.8rem; opacity: 0.75; margin-top: 0.25rem;">This period</p>
+    </div>
+    <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, #10b981, #059669); color: white;">
+        <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 0.5rem;">Active Candidates</p>
+        <h2 style="font-size: 2rem; font-weight: 700;">{{ candidate_stats.with_applications }}</h2>
+        <p style="font-size: 0.8rem; opacity: 0.75; margin-top: 0.25rem;">Applied to jobs</p>
+    </div>
+    <div class="card" style="padding: 1.5rem; background: linear-gradient(135deg, #f59e0b, #d97706); color: white;">
+        <p style="font-size: 0.875rem; opacity: 0.9; margin-bottom: 0.5rem;">Blacklisted</p>
+        <h2 style="font-size: 2rem; font-weight: 700;">{{ candidate_stats.blacklisted }}</h2>
+        <p style="font-size: 0.8rem; opacity: 0.75; margin-top: 0.25rem;">Candidates</p>
+    </div>
+</div>
+{% endblock %}

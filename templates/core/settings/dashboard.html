@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-dark mb-1">
+                <i class="fas fa-cog me-2"></i>System Settings
+            </h2>
+            <p class="text-muted">Configure your ATS system settings</p>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-lg-6 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="display-4 text-info mb-2">{{ departments.count }}</div>
+                    <h5 class="text-dark">Departments</h5>
+                    <a href="{% url 'department_list' %}" class="btn btn-info btn-sm mt-2">
+                        <i class="fas fa-building me-1"></i> Manage
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 col-md-6 mb-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center">
+                    <div class="display-4 text-primary mb-2"><i class="fas fa-building"></i></div>
+                    <h5 class="text-dark">Company Profile</h5>
+                    <a href="{% url 'company_profile' %}" class="btn btn-primary btn-sm mt-2">
+                        <i class="fas fa-edit me-1"></i> Edit
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Cards -->
+    <div class="row">
+        <!-- Departments Section -->
+        <div class="col-lg-6 mb-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-building text-info me-2"></i>Departments
+                    </h5>
+                    <a href="{% url 'department_create' %}" class="btn btn-info btn-sm">
+                        <i class="fas fa-plus me-1"></i> Add
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if departments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Code</th>
+                                    <th>Users</th>
+                                    <th>Jobs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dept in departments|slice:":5" %}
+                                <tr>
+                                    <td>{{ dept.name }}</td>
+                                    <td><code class="text-primary">{{ dept.code }}</code></td>
+                                    <td>{{ dept.user_count }}</td>
+                                    <td>{{ dept.job_count }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if departments.count > 5 %}
+                    <div class="text-center mt-3">
+                        <a href="{% url 'department_list' %}" class="btn btn-outline-info btn-sm">
+                            View All {{ departments.count }} Departments
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">No departments configured yet.</p>
+                        <a href="{% url 'department_create' %}" class="btn btn-info">
+                            <i class="fas fa-plus me-1"></i> Create First Department
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Company Profile Section -->
+        <div class="col-lg-6 mb-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-building text-primary me-2"></i>Company Profile
+                    </h5>
+                    <a href="{% url 'company_profile' %}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-edit me-1"></i> Edit
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h4 class="text-dark">{{ company_profile.name }}</h4>
+                            {% if company_profile.tagline %}
+                            <p class="text-muted">{{ company_profile.tagline }}</p>
+                            {% endif %}
+                            <div class="mt-3">
+                                {% if company_profile.email %}
+                                <p class="mb-1 text-muted">
+                                    <i class="fas fa-envelope me-2 text-primary"></i>{{ company_profile.email }}
+                                </p>
+                                {% endif %}
+                                {% if company_profile.phone %}
+                                <p class="mb-1 text-muted">
+                                    <i class="fas fa-phone me-2 text-primary"></i>{{ company_profile.phone }}
+                                </p>
+                                {% endif %}
+                                {% if company_profile.website %}
+                                <p class="mb-1 text-muted">
+                                    <i class="fas fa-globe me-2 text-primary"></i>{{ company_profile.website }}
+                                </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-center">
+                            <div class="d-flex gap-2 justify-content-center">
+                                <div class="rounded p-3" style="background-color: {{ company_profile.primary_color }}; width: 60px; height: 60px;"></div>
+                                <div class="rounded p-3" style="background-color: {{ company_profile.secondary_color }}; width: 60px; height: 60px;"></div>
+                            </div>
+                            <small class="text-muted mt-2 d-block">Brand Colors</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-link me-2"></i>Quick Links
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{% url 'user_list' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-users me-2"></i>Manage Users
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{% url 'audit_log_list' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-history me-2"></i>Audit Logs
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{% url 'notifications_list' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-bell me-2"></i>Notifications
+                            </a>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-chart-bar me-2"></i>Analytics
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

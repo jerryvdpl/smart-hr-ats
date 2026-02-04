@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Employees - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title"><i class="fas fa-users" style="margin-right: 0.5rem; color: #667eea;"></i> Employees</h1>
+</div>
+
+<!-- Stats Cards -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card" style="padding: 1.25rem; text-align: center; border-left: 4px solid #667eea;">
+        <h3 style="font-size: 2rem; margin: 0; color: #667eea;">{{ total_employees }}</h3>
+        <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">Total Employees</p>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center; border-left: 4px solid #10b981;">
+        <h3 style="font-size: 2rem; margin: 0; color: #10b981;">{{ active_employees }}</h3>
+        <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">Active</p>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center; border-left: 4px solid #f59e0b;">
+        <h3 style="font-size: 2rem; margin: 0; color: #f59e0b;">{{ on_probation }}</h3>
+        <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">On Probation</p>
+    </div>
+</div>
+
+<!-- Search and Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" action="{% url 'employee_list' %}">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Search</label>
+                <input type="text" name="search" value="{{ search }}" class="form-control" 
+                       placeholder="Search by name, email, ID, job title...">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All Status</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Department</label>
+                <select name="department" class="form-control">
+                    <option value="">All Departments</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.pk }}" {% if selected_department == dept.pk|stringformat:"i" %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                <a href="{% url 'employee_list' %}" class="btn btn-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if employees %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Employee ID</th>
+                <th>Name</th>
+                <th>Job Title</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Hire Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for employee in employees %}
+            <tr>
+                <td>
+                    <span style="font-family: monospace; background: #f3f4f6; padding: 0.25rem 0.5rem; border-radius: 4px;">
+                        {{ employee.employee_id }}
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'employee_detail' employee.pk %}" style="font-weight: 500;">{{ employee.full_name }}</a>
+                    <div style="font-size: 0.875rem; color: #6b7280;">{{ employee.email }}</div>
+                </td>
+                <td>{{ employee.job_title }}</td>
+                <td>
+                    {% if employee.department %}
+                        {{ employee.department.name }}
+                    {% else %}
+                        {{ employee.department_name|default:"-" }}
+                    {% endif %}
+                </td>
+                <td>
+                    {% if employee.employment_status == 'ACTIVE' %}
+                        <span class="badge badge-success">Active</span>
+                    {% elif employee.employment_status == 'PROBATION' %}
+                        <span class="badge badge-warning">Probation</span>
+                    {% elif employee.employment_status == 'ON_LEAVE' %}
+                        <span class="badge badge-info">On Leave</span>
+                    {% elif employee.employment_status == 'TERMINATED' %}
+                        <span class="badge badge-danger">Terminated</span>
+                    {% elif employee.employment_status == 'RESIGNED' %}
+                        <span class="badge badge-secondary">Resigned</span>
+                    {% endif %}
+                </td>
+                <td>{{ employee.hire_date|date:"M d, Y" }}</td>
+                <td>
+                    <a href="{% url 'employee_detail' employee.pk %}" class="btn btn-sm btn-secondary" title="View">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                    <a href="{% url 'employee_edit' employee.pk %}" class="btn btn-sm btn-primary" title="Edit">
+                        <i class="fas fa-edit"></i>
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    {% if employees.has_other_pages %}
+    <div style="padding: 1rem; display: flex; justify-content: center;">
+        <nav>
+            <ul class="pagination">
+                {% if employees.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ employees.previous_page_number }}&search={{ search }}&status={{ selected_status }}&department={{ selected_department }}">&laquo;</a>
+                </li>
+                {% endif %}
+                
+                {% for num in employees.paginator.page_range %}
+                    {% if employees.number == num %}
+                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > employees.number|add:'-3' and num < employees.number|add:'3' %}
+                    <li class="page-item"><a class="page-link" href="?page={{ num }}&search={{ search }}&status={{ selected_status }}&department={{ selected_department }}">{{ num }}</a></li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if employees.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ employees.next_page_number }}&search={{ search }}&status={{ selected_status }}&department={{ selected_department }}">&raquo;</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <div style="text-align: center; padding: 3rem; color: #6b7280;">
+        <i class="fas fa-users" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
+        <h3>No Employees Yet</h3>
+        <p>Hired candidates will appear here once they're converted to employees.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

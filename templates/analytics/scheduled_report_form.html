@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Scheduled Report - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fas fa-plus-circle" style="color: #667eea;"></i> Create Scheduled Report</h1>
+        <p class="page-subtitle">Set up automated report generation and delivery</p>
+    </div>
+    <a href="{% url 'scheduled_reports_list' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back to Reports
+    </a>
+</div>
+
+<div class="card" style="max-width: 800px;">
+    <form method="post">
+        {% csrf_token %}
+        <div style="padding: 1.5rem;">
+            <div style="display: grid; gap: 1.25rem;">
+                <!-- Report Name -->
+                <div>
+                    <label class="form-label">Report Name *</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g., Weekly Hiring Summary" required>
+                </div>
+                
+                <!-- Report Type -->
+                <div>
+                    <label class="form-label">Report Type *</label>
+                    <select name="report_type" class="form-control" required>
+                        {% for value, label in report_types %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">Choose the type of analytics data to include</small>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                    <!-- Frequency -->
+                    <div>
+                        <label class="form-label">Frequency *</label>
+                        <select name="frequency" class="form-control" required>
+                            {% for value, label in frequency_choices %}
+                            <option value="{{ value }}" {% if value == 'WEEKLY' %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Format -->
+                    <div>
+                        <label class="form-label">Format *</label>
+                        <select name="format" class="form-control" required>
+                            {% for value, label in format_choices %}
+                            <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Date Range -->
+                    <div>
+                        <label class="form-label">Data Range (days) *</label>
+                        <input type="number" name="date_range_days" class="form-control" value="30" min="1" max="365" required>
+                        <small class="text-muted">Include data from last N days</small>
+                    </div>
+                </div>
+                
+                <!-- Recipients -->
+                <div>
+                    <label class="form-label">Internal Recipients</label>
+                    <select name="recipients" class="form-control" multiple style="height: 120px;">
+                        {% for user in users %}
+                        <option value="{{ user.pk }}">{{ user.get_full_name|default:user.username }} ({{ user.email }})</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">Hold Ctrl/Cmd to select multiple users</small>
+                </div>
+                
+                <!-- External Email Recipients -->
+                <div>
+                    <label class="form-label">External Email Recipients</label>
+                    <input type="text" name="email_recipients" class="form-control" placeholder="email1@example.com, email2@example.com">
+                    <small class="text-muted">Comma-separated email addresses for external recipients</small>
+                </div>
+                
+                <!-- Job Filter -->
+                <div>
+                    <label class="form-label" style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="checkbox" name="include_all_jobs" checked id="includeAllJobs" onchange="toggleJobSelect()">
+                        Include All Jobs
+                    </label>
+                </div>
+                
+                <div id="jobSelectContainer" style="display: none;">
+                    <label class="form-label">Select Specific Jobs</label>
+                    <select name="jobs" class="form-control" multiple style="height: 150px;">
+                        {% for job in jobs %}
+                        <option value="{{ job.pk }}">{{ job.title }} ({{ job.department }})</option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">Hold Ctrl/Cmd to select multiple jobs</small>
+                </div>
+            </div>
+        </div>
+        
+        <div style="padding: 1rem 1.5rem; background: #f9fafb; border-top: 1px solid #e5e7eb; display: flex; gap: 0.5rem; justify-content: flex-end;">
+            <a href="{% url 'scheduled_reports_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Create Scheduled Report
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Preview Section -->
+<div class="card" style="max-width: 800px; margin-top: 1.5rem;">
+    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid #e5e7eb;">
+        <h3 style="font-size: 1rem; font-weight: 600; color: #1a202c; margin: 0;">
+            <i class="fas fa-info-circle" style="color: #667eea;"></i> Report Type Details
+        </h3>
+    </div>
+    <div style="padding: 1.5rem;">
+        <div style="display: grid; gap: 1rem;">
+            <div style="padding: 1rem; background: #f3f4f6; border-radius: 8px;">
+                <strong style="color: #374151;">Hiring Summary</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.875rem; color: #6b7280;">
+                    Application funnel, conversion rates, hiring metrics, and time-to-hire statistics.
+                </p>
+            </div>
+            <div style="padding: 1rem; background: #f3f4f6; border-radius: 8px;">
+                <strong style="color: #374151;">Application Funnel</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.875rem; color: #6b7280;">
+                    Stage-by-stage breakdown of applications from New to Hired with conversion rates.
+                </p>
+            </div>
+            <div style="padding: 1rem; background: #f3f4f6; border-radius: 8px;">
+                <strong style="color: #374151;">Skill Trends</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.875rem; color: #6b7280;">
+                    Top in-demand skills, candidate skill availability, and skill gap analysis.
+                </p>
+            </div>
+            <div style="padding: 1rem; background: #f3f4f6; border-radius: 8px;">
+                <strong style="color: #374151;">Hiring Velocity</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.875rem; color: #6b7280;">
+                    Time-to-hire metrics, weekly/monthly trends, and interview-to-offer ratios.
+                </p>
+            </div>
+            <div style="padding: 1rem; background: #f3f4f6; border-radius: 8px;">
+                <strong style="color: #374151;">Comprehensive Report</strong>
+                <p style="margin: 0.5rem 0 0; font-size: 0.875rem; color: #6b7280;">
+                    Full EDA report combining all analytics categories into one comprehensive document.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleJobSelect() {
+    const checkbox = document.getElementById('includeAllJobs');
+    const container = document.getElementById('jobSelectContainer');
+    container.style.display = checkbox.checked ? 'none' : 'block';
+}
+</script>
+{% endblock %}

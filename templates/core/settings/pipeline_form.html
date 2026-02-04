@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Pipeline Stage - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-dark mb-1">
+                <i class="fas fa-stream me-2"></i>{{ action }} Pipeline Stage
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'pipeline_list' %}" class="text-primary">Pipeline Stages</a></li>
+                    <li class="breadcrumb-item active text-muted">{{ action }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-{% if action == 'Create' %}plus{% else %}edit{% endif %} me-2"></i>
+                        Stage Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Stage Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control" 
+                                       value="{{ stage.name|default:'' }}" required placeholder="e.g., Phone Interview">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Stage Code <span class="text-danger">*</span></label>
+                                <input type="text" name="code" class="form-control" 
+                                       value="{{ stage.code|default:'' }}" required placeholder="e.g., PHONE_INT"
+                                       style="text-transform: uppercase;" maxlength="50">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Description</label>
+                            <textarea name="description" class="form-control" 
+                                      rows="2" placeholder="Brief description of this stage">{{ stage.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">Order</label>
+                                <input type="number" name="order" class="form-control" 
+                                       value="{{ stage.order|default:suggested_order }}" min="0">
+                                <small class="text-muted">Position in the pipeline (lower = earlier)</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">Color</label>
+                                <div class="input-group">
+                                    <input type="color" name="color" class="form-control form-control-color" 
+                                           value="{{ stage.color|default:'#6c757d' }}" style="height: 38px;">
+                                    <input type="text" class="form-control bg-light" 
+                                           id="colorText" value="{{ stage.color|default:'#6c757d' }}" readonly>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label text-dark">Icon</label>
+                                <select name="icon" class="form-select">
+                                    <option value="fas fa-circle" {% if stage.icon == 'fas fa-circle' or not stage %}selected{% endif %}>● Circle</option>
+                                    <option value="fas fa-inbox" {% if stage.icon == 'fas fa-inbox' %}selected{% endif %}>📥 Inbox</option>
+                                    <option value="fas fa-search" {% if stage.icon == 'fas fa-search' %}selected{% endif %}>🔍 Search</option>
+                                    <option value="fas fa-phone" {% if stage.icon == 'fas fa-phone' %}selected{% endif %}>📞 Phone</option>
+                                    <option value="fas fa-video" {% if stage.icon == 'fas fa-video' %}selected{% endif %}>📹 Video</option>
+                                    <option value="fas fa-user-tie" {% if stage.icon == 'fas fa-user-tie' %}selected{% endif %}>👔 Interview</option>
+                                    <option value="fas fa-code" {% if stage.icon == 'fas fa-code' %}selected{% endif %}>💻 Technical</option>
+                                    <option value="fas fa-file-contract" {% if stage.icon == 'fas fa-file-contract' %}selected{% endif %}>📄 Offer</option>
+                                    <option value="fas fa-check-circle" {% if stage.icon == 'fas fa-check-circle' %}selected{% endif %}>✓ Check</option>
+                                    <option value="fas fa-times-circle" {% if stage.icon == 'fas fa-times-circle' %}selected{% endif %}>✕ Reject</option>
+                                    <option value="fas fa-star" {% if stage.icon == 'fas fa-star' %}selected{% endif %}>⭐ Star</option>
+                                    <option value="fas fa-flag-checkered" {% if stage.icon == 'fas fa-flag-checkered' %}selected{% endif %}>🏁 Finish</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Preview -->
+                        <div class="mb-4 p-3 bg-light rounded">
+                            <label class="form-label text-dark mb-2">Preview:</label>
+                            <span class="badge px-3 py-2" id="stagePreview" style="background-color: {{ stage.color|default:'#6c757d' }}; font-size: 1rem;">
+                                <i class="{{ stage.icon|default:'fas fa-circle' }} me-1" id="previewIcon"></i>
+                                <span id="previewName">{{ stage.name|default:'Stage Name' }}</span>
+                            </span>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_default" class="form-check-input" id="is_default"
+                                           {% if stage.is_default %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="is_default">
+                                        <i class="fas fa-star text-warning me-1"></i>Default Stage
+                                    </label>
+                                    <small class="text-muted d-block">New applications start here</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_terminal" class="form-check-input" id="is_terminal"
+                                           {% if stage.is_terminal %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="is_terminal">
+                                        <i class="fas fa-flag-checkered text-info me-1"></i>Terminal Stage
+                                    </label>
+                                    <small class="text-muted d-block">Final stage (Hired/Rejected)</small>
+                                </div>
+                            </div>
+                            {% if stage %}
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                                           {% if stage.is_active %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="is_active">
+                                        Active
+                                    </label>
+                                    <small class="text-muted d-block">Available in pipeline</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <hr class="border-secondary">
+
+                        <h6 class="text-dark mb-3">
+                            <i class="fas fa-envelope me-2"></i>Email Notifications
+                        </h6>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" name="send_email_on_enter" class="form-check-input" id="send_email"
+                                       {% if stage.send_email_on_enter %}checked{% endif %}>
+                                <label class="form-check-label text-dark" for="send_email">
+                                    Send email when candidate enters this stage
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4" id="emailTemplateDiv" style="{% if not stage.send_email_on_enter %}display: none;{% endif %}">
+                            <label class="form-label text-dark">Email Template</label>
+                            <textarea name="email_template" class="form-control" 
+                                      rows="4" placeholder="Email body text. Use {candidate_name}, {job_title}, {stage_name} as placeholders.">{{ stage.email_template|default:'' }}</textarea>
+                            <small class="text-muted">Available variables: {candidate_name}, {job_title}, {stage_name}, {company_name}</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'pipeline_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-save me-2"></i>{{ action }} Stage
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Color sync
+    const colorInput = document.querySelector('input[name="color"]');
+    const colorText = document.getElementById('colorText');
+    const preview = document.getElementById('stagePreview');
+    
+    colorInput.addEventListener('input', function() {
+        colorText.value = this.value;
+        preview.style.backgroundColor = this.value;
+    });
+    
+    // Name preview
+    const nameInput = document.querySelector('input[name="name"]');
+    const previewName = document.getElementById('previewName');
+    
+    nameInput.addEventListener('input', function() {
+        previewName.textContent = this.value || 'Stage Name';
+    });
+    
+    // Icon preview
+    const iconSelect = document.querySelector('select[name="icon"]');
+    const previewIcon = document.getElementById('previewIcon');
+    
+    iconSelect.addEventListener('change', function() {
+        previewIcon.className = this.value + ' me-1';
+    });
+    
+    // Email template toggle
+    const sendEmailCheck = document.getElementById('send_email');
+    const emailDiv = document.getElementById('emailTemplateDiv');
+    
+    sendEmailCheck.addEventListener('change', function() {
+        emailDiv.style.display = this.checked ? 'block' : 'none';
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Application Details - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Application: {{ application.candidate.full_name }}</h1>
+    <div style="display: flex; gap: 0.5rem;">
+        {% if application.status == 'OFFER' or application.status == 'HIRED' %}
+            {% if not application.employee_record %}
+            <a href="{% url 'hire_candidate' application.pk %}" class="btn btn-success">
+                <i class="fas fa-user-plus"></i> Convert to Employee
+            </a>
+            {% else %}
+            <a href="{% url 'employee_detail' application.employee_record.pk %}" class="btn btn-success">
+                <i class="fas fa-user-check"></i> View Employee Record
+            </a>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'application_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Applications</a>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem;">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-file-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Application Details</span>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div>
+                        <p style="color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem;">Candidate</p>
+                        <p style="font-weight: 600;"><a href="{% url 'candidate_detail' application.candidate.pk %}">{{ application.candidate.full_name }}</a></p>
+                    </div>
+                    <div>
+                        <p style="color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem;">Job Position</p>
+                        <p style="font-weight: 600;"><a href="{% url 'job_detail' application.job.pk %}">{{ application.job.title }}</a></p>
+                    </div>
+                    <div>
+                        <p style="color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem;">Applied On</p>
+                        <p style="font-weight: 600;">{{ application.applied_at|date:"F d, Y" }}</p>
+                    </div>
+                    <div>
+                        <p style="color: #6b7280; font-size: 0.85rem; margin-bottom: 0.25rem;">Current Status</p>
+                        <p>
+                            {% if application.status == 'NEW' %}
+                                <span class="badge badge-info">New</span>
+                            {% elif application.status == 'SCREENING' %}
+                                <span class="badge badge-warning">Screening</span>
+                            {% elif application.status == 'INTERVIEW' %}
+                                <span class="badge badge-warning">Interview</span>
+                            {% elif application.status == 'OFFER' %}
+                                <span class="badge badge-success">Offer</span>
+                            {% elif application.status == 'HIRED' %}
+                                <span class="badge badge-success">Hired</span>
+                            {% elif application.status == 'REJECTED' %}
+                                <span class="badge badge-danger">Rejected</span>
+                            {% else %}
+                                <span class="badge badge-secondary">{{ application.status }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if application.cover_letter %}
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-envelope-open-text" style="margin-right: 0.5rem; color: #667eea;"></i> Cover Letter</span>
+            </div>
+            <div class="card-body">
+                {{ application.cover_letter|linebreaks }}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if application.resume %}
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-file-pdf" style="margin-right: 0.5rem; color: #e74c3c;"></i> Resume / CV</span>
+            </div>
+            <div class="card-body" style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #e74c3c, #c0392b); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-file-pdf" style="color: white; font-size: 1.25rem;"></i>
+                    </div>
+                    <div>
+                        <p style="font-weight: 600; margin-bottom: 0.25rem;">{{ application.resume_filename|default:"Resume.pdf" }}</p>
+                        <p style="color: #6b7280; font-size: 0.85rem;">Uploaded with application</p>
+                    </div>
+                </div>
+                <a href="{{ application.resume.url }}" class="btn btn-primary" target="_blank" download>
+                    <i class="fas fa-download"></i> Download
+                </a>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if application.notes %}
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-sticky-note" style="margin-right: 0.5rem; color: #667eea;"></i> Notes</span>
+            </div>
+            <div class="card-body">
+                {{ application.notes|linebreaks }}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-edit" style="margin-right: 0.5rem; color: #667eea;"></i> Update Status</span>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'application_update_status' application.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_status">
+                    <div class="form-group">
+                        <label for="status">Status</label>
+                        <select name="status" id="status" class="form-control">
+                            <option value="NEW" {% if application.status == 'NEW' %}selected{% endif %}>New</option>
+                            <option value="SCREENING" {% if application.status == 'SCREENING' %}selected{% endif %}>Screening</option>
+                            <option value="INTERVIEW" {% if application.status == 'INTERVIEW' %}selected{% endif %}>Interview</option>
+                            <option value="OFFER" {% if application.status == 'OFFER' %}selected{% endif %}>Offer</option>
+                            <option value="HIRED" {% if application.status == 'HIRED' %}selected{% endif %}>Hired</option>
+                            <option value="REJECTED" {% if application.status == 'REJECTED' %}selected{% endif %}>Rejected</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">Notes</label>
+                        <textarea name="notes" id="notes" class="form-control" rows="4" placeholder="Add notes about this application...">{{ application.notes|default:'' }}</textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-save"></i> Update Status
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-user" style="margin-right: 0.5rem; color: #667eea;"></i> Candidate Info</span>
+            </div>
+            <div class="card-body">
+                <p><strong>{{ application.candidate.full_name }}</strong></p>
+                <p style="color: #6b7280; font-size: 0.9rem;"><i class="fas fa-envelope" style="width: 20px;"></i> {{ application.candidate.email }}</p>
+                {% if application.candidate.phone %}
+                <p style="color: #6b7280; font-size: 0.9rem;"><i class="fas fa-phone" style="width: 20px;"></i> {{ application.candidate.phone }}</p>
+                {% endif %}
+                <a href="{% url 'candidate_detail' application.candidate.pk %}" class="btn btn-secondary btn-sm" style="margin-top: 1rem;">View Full Profile</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

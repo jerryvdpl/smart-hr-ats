@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Departments - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark mb-1">
+                    <i class="fas fa-building me-2"></i>Departments
+                </h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                        <li class="breadcrumb-item active text-muted">Departments</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="{% url 'department_create' %}" class="btn btn-info">
+                <i class="fas fa-plus me-2"></i>Add Department
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% if departments %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Code</th>
+                            <th>Description</th>
+                            <th>Head</th>
+                            <th>Parent</th>
+                            <th>Users</th>
+                            <th>Jobs</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dept in departments %}
+                        <tr>
+                            <td class="text-dark">{{ dept.name }}</td>
+                            <td><code class="text-success">{{ dept.code }}</code></td>
+                            <td class="text-muted">{{ dept.description|truncatechars:50|default:"-" }}</td>
+                            <td>
+                                {% if dept.head %}
+                                <span class="badge bg-primary">{{ dept.head.get_full_name }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if dept.parent %}
+                                <span class="badge bg-secondary">{{ dept.parent.name }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="badge bg-info">{{ dept.user_count }}</span></td>
+                            <td><span class="badge bg-success">{{ dept.job_count }}</span></td>
+                            <td>
+                                {% if dept.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'department_edit' dept.pk %}" class="btn btn-outline-info" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'department_delete' dept.pk %}" class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                <h4 class="text-dark">No Departments Found</h4>
+                <p class="text-muted">Create your first department to organize jobs and users.</p>
+                <a href="{% url 'department_create' %}" class="btn btn-info mt-2">
+                    <i class="fas fa-plus me-2"></i>Create Department
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

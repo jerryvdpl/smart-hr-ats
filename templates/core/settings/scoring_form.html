@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Scoring Weight - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-dark mb-1">
+                <i class="fas fa-balance-scale me-2"></i>{{ action }} Scoring Weight
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'scoring_list' %}" class="text-primary">Scoring Weights</a></li>
+                    <li class="breadcrumb-item active text-muted">{{ action }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-{% if action == 'Create' %}plus{% else %}edit{% endif %} me-2"></i>
+                        Weight Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if action == 'Create' %}
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Category <span class="text-danger">*</span></label>
+                            <select name="category" class="form-select" required>
+                                <option value="">-- Select Category --</option>
+                                {% for code, label in categories %}
+                                <option value="{{ code }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if not categories %}
+                            <small class="text-warning">All categories already have weights configured.</small>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Category</label>
+                            <input type="text" class="form-control bg-light" 
+                                   value="{{ scoring.get_category_display }}" disabled>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Weight <span class="text-danger">*</span></label>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <input type="range" name="weight_slider" class="form-range" 
+                                           min="0" max="10" step="0.5" value="{{ scoring.weight|default:'1.0' }}"
+                                           id="weightSlider">
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <input type="number" name="weight" class="form-control text-center" 
+                                               value="{{ scoring.weight|default:'1.0' }}" min="0" max="10" step="0.1"
+                                               id="weightInput" required>
+                                        <span class="input-group-text bg-warning text-dark">x</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <small class="text-muted">Weight multiplier from 0 to 10 (1 = normal weight)</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Description</label>
+                            <textarea name="description" class="form-control" 
+                                      rows="3" placeholder="Describe what this category evaluates">{{ scoring.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input type="checkbox" name="auto_score" class="form-check-input" id="auto_score"
+                                           {% if scoring.auto_score %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="auto_score">
+                                        <i class="fas fa-robot me-1"></i>Enable Auto-Scoring
+                                    </label>
+                                    <small class="text-muted d-block">Automatically score based on resume analysis</small>
+                                </div>
+                            </div>
+                            {% if scoring %}
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                                           {% if scoring.is_active %}checked{% endif %}>
+                                    <label class="form-check-label text-dark" for="is_active">
+                                        Active
+                                    </label>
+                                    <small class="text-muted d-block">Include in score calculations</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Weight Examples -->
+                        <div class="alert alert-secondary mb-4">
+                            <h6 class="text-white mb-2"><i class="fas fa-lightbulb me-2"></i>Weight Examples:</h6>
+                            <ul class="mb-0 text-white-50 small">
+                                <li><strong>0.5x</strong> - Low importance (half weight)</li>
+                                <li><strong>1.0x</strong> - Normal importance (default)</li>
+                                <li><strong>2.0x</strong> - High importance (double weight)</li>
+                                <li><strong>3.0x+</strong> - Critical importance (triple weight or more)</li>
+                            </ul>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'scoring_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning">
+                                <i class="fas fa-save me-2"></i>{{ action }} Weight
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const slider = document.getElementById('weightSlider');
+    const input = document.getElementById('weightInput');
+    
+    slider.addEventListener('input', function() {
+        input.value = this.value;
+    });
+    
+    input.addEventListener('input', function() {
+        slider.value = this.value;
+    });
+});
+</script>
+{% endblock %}

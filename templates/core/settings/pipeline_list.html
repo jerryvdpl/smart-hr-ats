@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Pipeline Stages - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-dark mb-1">
+                    <i class="fas fa-stream me-2"></i>Pipeline Stages
+                </h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                        <li class="breadcrumb-item active text-muted">Pipeline Stages</li>
+                    </ol>
+                </nav>
+            </div>
+            <a href="{% url 'pipeline_create' %}" class="btn btn-success">
+                <i class="fas fa-plus me-2"></i>Add Stage
+            </a>
+        </div>
+    </div>
+
+    <!-- Pipeline Flow Preview -->
+    {% if stages %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-bottom">
+            <h5 class="mb-0 text-dark">
+                <i class="fas fa-project-diagram me-2"></i>Pipeline Flow
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% for stage in stages %}
+                <div class="d-flex align-items-center">
+                    <span class="badge px-3 py-2" style="background-color: {{ stage.color }}; font-size: 1rem;">
+                        <i class="{{ stage.icon }} me-1"></i>
+                        {{ stage.name }}
+                        {% if stage.is_default %}
+                        <i class="fas fa-star ms-1" title="Default Stage"></i>
+                        {% endif %}
+                        {% if stage.is_terminal %}
+                        <i class="fas fa-flag-checkered ms-1" title="Terminal Stage"></i>
+                        {% endif %}
+                    </span>
+                    {% if not forloop.last %}
+                    <i class="fas fa-arrow-right text-muted mx-2"></i>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            {% if stages %}
+            <div class="table-responsive">
+                <table class="table table-hover" id="stagesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 50px;">Order</th>
+                            <th>Stage</th>
+                            <th>Code</th>
+                            <th>Description</th>
+                            <th>Settings</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stage in stages %}
+                        <tr data-id="{{ stage.pk }}">
+                            <td class="text-center">
+                                <span class="badge bg-secondary">{{ stage.order }}</span>
+                            </td>
+                            <td>
+                                <span class="badge px-3 py-2" style="background-color: {{ stage.color }};">
+                                    <i class="{{ stage.icon }} me-1"></i>
+                                    {{ stage.name }}
+                                </span>
+                            </td>
+                            <td><code class="text-success">{{ stage.code }}</code></td>
+                            <td class="text-muted">{{ stage.description|truncatechars:40 }}</td>
+                            <td>
+                                {% if stage.is_default %}
+                                <span class="badge bg-warning text-dark me-1" title="Default stage for new applications">
+                                    <i class="fas fa-star"></i> Default
+                                </span>
+                                {% endif %}
+                                {% if stage.is_terminal %}
+                                <span class="badge bg-info me-1" title="Terminal stage (hiring decision)">
+                                    <i class="fas fa-flag-checkered"></i> Terminal
+                                </span>
+                                {% endif %}
+                                {% if stage.send_email_on_enter %}
+                                <span class="badge bg-primary" title="Sends email when candidate enters this stage">
+                                    <i class="fas fa-envelope"></i> Email
+                                </span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if stage.is_active %}
+                                <span class="badge bg-success">Active</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'pipeline_edit' stage.pk %}" class="btn btn-outline-warning" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'pipeline_delete' stage.pk %}" class="btn btn-outline-danger" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-stream fa-4x text-muted mb-3"></i>
+                <h4 class="text-dark">No Pipeline Stages Found</h4>
+                <p class="text-muted">Create pipeline stages to track candidate progress through your hiring process.</p>
+                <a href="{% url 'pipeline_create' %}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>Create First Stage
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not stages %}
+    <!-- Suggested Stages -->
+    <div class="card border-0 shadow-sm border-info mt-4">
+        <div class="card-header bg-white border-bottom">
+            <h5 class="mb-0 text-info">
+                <i class="fas fa-lightbulb me-2"></i>Suggested Pipeline Stages
+            </h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">Here's a typical hiring pipeline you can use as a starting point:</p>
+            <div class="d-flex flex-wrap gap-2">
+                <span class="badge bg-secondary px-3 py-2">1. Applied</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-info px-3 py-2">2. Screening</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-primary px-3 py-2">3. Phone Interview</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-warning text-dark px-3 py-2">4. Technical Interview</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-purple px-3 py-2" style="background-color: #6f42c1;">5. Final Interview</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-success px-3 py-2">6. Offer</span>
+                <i class="fas fa-arrow-right text-white-50 align-self-center"></i>
+                <span class="badge bg-success px-3 py-2">7. Hired</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

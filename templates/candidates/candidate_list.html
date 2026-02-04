@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Candidates - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Candidates</h1>
+    <a href="{% url 'candidate_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Candidate</a>
+</div>
+
+<!-- Search and Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" action="{% url 'candidate_list' %}">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Search</label>
+                <input type="text" name="search" value="{{ request.GET.search }}" class="form-control" 
+                       placeholder="Search by name, email, skills...">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Tag</label>
+                <select name="tag" class="form-control">
+                    <option value="">All Tags</option>
+                    {% for tag in all_tags %}
+                    <option value="{{ tag.slug }}" {% if request.GET.tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Source</label>
+                <select name="source" class="form-control">
+                    <option value="">All Sources</option>
+                    {% for value, label in source_choices %}
+                    <option value="{{ value }}" {% if request.GET.source == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Status</label>
+                <select name="status" class="form-control">
+                    <option value="">All</option>
+                    <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="blacklisted" {% if request.GET.status == 'blacklisted' %}selected{% endif %}>Blacklisted</option>
+                    <option value="inactive" {% if request.GET.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                <a href="{% url 'candidate_list' %}" class="btn btn-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div id="bulkActionsBar" style="display: none; background: #3b82f6; color: white; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; align-items: center; justify-content: space-between;">
+    <span><strong id="selectedCount">0</strong> candidates selected</span>
+    <div style="display: flex; gap: 0.5rem;">
+        <button type="button" class="btn btn-light btn-sm" onclick="showBulkTagModal()">
+            <i class="fas fa-tags"></i> Add Tags
+        </button>
+        <button type="button" class="btn btn-light btn-sm" onclick="clearSelection()">
+            <i class="fas fa-times"></i> Clear
+        </button>
+    </div>
+</div>
+
+{% if candidates %}
+<p style="color: #6b7280; margin-bottom: 1rem;">Showing {{ candidates|length }} candidate{{ candidates|length|pluralize }}</p>
+{% endif %}
+
+<div class="card">
+    {% if candidates %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th style="width: 40px;">
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                </th>
+                <th>Name</th>
+                <th>Contact</th>
+                <th>Experience</th>
+                <th>Tags</th>
+                <th>Applications</th>
+                <th>Source</th>
+                <th>Added</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for candidate in candidates %}
+            <tr>
+                <td>
+                    <input type="checkbox" class="candidate-checkbox" value="{{ candidate.pk }}" onchange="updateBulkActions()">
+                </td>
+                <td>
+                    <a href="{% url 'candidate_detail' candidate.pk %}" style="font-weight: 500;">{{ candidate.full_name }}</a>
+                    {% if candidate.headline %}
+                    <div style="font-size: 0.875rem; color: #6b7280;">{{ candidate.headline|truncatechars:40 }}</div>
+                    {% endif %}
+                    {% if candidate.is_blacklisted %}
+                    <span class="badge badge-danger" style="font-size: 0.7rem;">Blacklisted</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div>{{ candidate.email }}</div>
+                    {% if candidate.phone %}
+                    <div style="font-size: 0.875rem; color: #6b7280;">{{ candidate.phone }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if candidate.experience_years %}
+                    {{ candidate.experience_years }} years
+                    {% else %}
+                    -
+                    {% endif %}
+                    {% if candidate.location %}
+                    <div style="font-size: 0.875rem; color: #6b7280;">
+                        <i class="fas fa-map-marker-alt"></i> {{ candidate.location|truncatechars:20 }}
+                    </div>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if candidate.tags.exists %}
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                        {% for tag in candidate.tags.all|slice:":3" %}
+                        <span style="display: inline-block; background: {{ tag.color }}20; color: {{ tag.color }}; padding: 0.125rem 0.5rem; border-radius: 10px; font-size: 0.75rem;">{{ tag.name }}</span>
+                        {% endfor %}
+                        {% if candidate.tags.count > 3 %}
+                        <span style="font-size: 0.75rem; color: #6b7280;">+{{ candidate.tags.count|add:"-3" }}</span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <span style="color: #9ca3af;">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-weight: 500;">{{ candidate.applications.count }}</span>
+                    {% if candidate.active_applications_count %}
+                    <span style="color: #10b981; font-size: 0.875rem;">({{ candidate.active_applications_count }} active)</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="font-size: 0.875rem;">{{ candidate.get_source_display }}</span>
+                </td>
+                <td>{{ candidate.created_at|date:"M d, Y" }}</td>
+                <td>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="{% url 'candidate_update' candidate.pk %}" class="btn btn-sm btn-secondary" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'candidate_delete' candidate.pk %}" class="btn btn-sm btn-danger" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    {% if candidates.has_other_pages %}
+    <div style="padding: 1rem; display: flex; justify-content: center; gap: 0.5rem;">
+        {% if candidates.has_previous %}
+        <a href="?page={{ candidates.previous_page_number }}&{{ request.GET.urlencode }}" class="btn btn-sm btn-secondary">&laquo; Previous</a>
+        {% endif %}
+        <span style="padding: 0.5rem 1rem; color: #6b7280;">
+            Page {{ candidates.number }} of {{ candidates.paginator.num_pages }}
+        </span>
+        {% if candidates.has_next %}
+        <a href="?page={{ candidates.next_page_number }}&{{ request.GET.urlencode }}" class="btn btn-sm btn-secondary">Next &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-user-tie" style="font-size: 3rem; color: #d1d5db; margin-bottom: 1rem;"></i>
+        <h3>No candidates found</h3>
+        {% if request.GET.search or request.GET.tag or request.GET.source %}
+        <p>Try adjusting your filters</p>
+        <a href="{% url 'candidate_list' %}" class="btn btn-secondary" style="margin-top: 1rem;">Clear Filters</a>
+        {% else %}
+        <p>Add your first candidate to get started</p>
+        <a href="{% url 'candidate_create' %}" class="btn btn-primary" style="margin-top: 1rem;">Add Candidate</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Bulk Tag Modal -->
+<div id="bulkTagModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2rem; border-radius: 12px; max-width: 400px; width: 90%;">
+        <h3 style="margin-bottom: 1rem;">Add Tags to Selected Candidates</h3>
+        <div class="form-group">
+            <label>Tags (comma-separated)</label>
+            <input type="text" id="bulkTagsInput" class="form-control" placeholder="e.g. Hot Lead, Senior, Remote">
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeBulkTagModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitBulkTags()">Add Tags</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.candidate-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    const checkboxes = document.querySelectorAll('.candidate-checkbox:checked');
+    const bar = document.getElementById('bulkActionsBar');
+    const count = document.getElementById('selectedCount');
+    
+    if (checkboxes.length > 0) {
+        bar.style.display = 'flex';
+        count.textContent = checkboxes.length;
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function clearSelection() {
+    document.querySelectorAll('.candidate-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('selectAll').checked = false;
+    updateBulkActions();
+}
+
+function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.candidate-checkbox:checked')).map(cb => cb.value);
+}
+
+function showBulkTagModal() {
+    document.getElementById('bulkTagModal').style.display = 'flex';
+}
+
+function closeBulkTagModal() {
+    document.getElementById('bulkTagModal').style.display = 'none';
+    document.getElementById('bulkTagsInput').value = '';
+}
+
+function submitBulkTags() {
+    const ids = getSelectedIds();
+    const tags = document.getElementById('bulkTagsInput').value;
+    
+    if (!tags.trim()) {
+        alert('Please enter at least one tag');
+        return;
+    }
+    
+    const formData = new FormData();
+    ids.forEach(id => formData.append('candidate_ids[]', id));
+    formData.append('tags', tags);
+    
+    fetch('{% url "bulk_add_tags" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+</script>
+{% endblock %}

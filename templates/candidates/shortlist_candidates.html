@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Shortlist Candidates - {{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2><i class="fas fa-user-check me-2"></i>Shortlist Candidates</h2>
+            <p class="text-muted">
+                Select and shortlist top candidates for <strong>{{ job.title }}</strong>
+            </p>
+        </div>
+        <div class="col-md-6 text-end">
+            <div class="btn-group me-2">
+                <a href="{% url 'shortlist_candidates' job.pk %}?export=csv&min_score={{ min_score }}&require_experience={{ require_experience|yesno:'true,false' }}" 
+                   class="btn btn-outline-success">
+                    <i class="fas fa-file-csv me-1"></i> Export CSV
+                </a>
+                <a href="{% url 'shortlist_candidates' job.pk %}?export=json&min_score={{ min_score }}&require_experience={{ require_experience|yesno:'true,false' }}" 
+                   class="btn btn-outline-info">
+                    <i class="fas fa-file-code me-1"></i> Export JSON
+                </a>
+            </div>
+            <a href="{% url 'advanced_scoring' job.pk %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-chart-line me-1"></i> Advanced Scoring
+            </a>
+            <a href="{% url 'application_list' %}?job={{ job.pk }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
+    
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h3>{{ total_applications }}</h3>
+                    <small class="text-muted">Total Applications</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3>{{ shortlisted_count }}</h3>
+                    <small>Matching Criteria</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3>{{ min_score }}%</h3>
+                    <small>Minimum Score Filter</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Shortlist Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Minimum Score</label>
+                    <input type="number" name="min_score" class="form-control" 
+                           value="{{ min_score }}" min="0" max="100" step="5">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Max Results</label>
+                    <input type="number" name="max_results" class="form-control" 
+                           value="{{ max_results|default:'' }}" min="1" placeholder="All">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Sort By</label>
+                    <select name="sort_by" class="form-select">
+                        <option value="overall_score" {% if sort_by == 'overall_score' %}selected{% endif %}>Overall Score</option>
+                        <option value="skills_score" {% if sort_by == 'skills_score' %}selected{% endif %}>Skills Score</option>
+                        <option value="experience_score" {% if sort_by == 'experience_score' %}selected{% endif %}>Experience Score</option>
+                        <option value="education_score" {% if sort_by == 'education_score' %}selected{% endif %}>Education Score</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Experience Requirement</label>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="require_experience" 
+                               value="true" id="requireExp" {% if require_experience %}checked{% endif %}>
+                        <label class="form-check-label" for="requireExp">
+                            Only show candidates meeting experience requirement
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-1"></i> Apply Filters
+                    </button>
+                    <a href="{% url 'shortlist_candidates' job.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-1"></i> Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Shortlist Form -->
+    <form method="post">
+        {% csrf_token %}
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list-ol me-2"></i>Ranked Candidates</h5>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">
+                        <i class="fas fa-check-double me-1"></i> Select All
+                    </button>
+                    <button type="submit" name="action" value="shortlist" class="btn btn-sm btn-success ms-2">
+                        <i class="fas fa-user-plus me-1"></i> Shortlist Selected
+                    </button>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if ranked_candidates %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="40">
+                                    <input type="checkbox" class="form-check-input" id="masterCheck">
+                                </th>
+                                <th width="60">Rank</th>
+                                <th>Candidate</th>
+                                <th width="120" class="text-center">Overall Score</th>
+                                <th width="100" class="text-center">Skills</th>
+                                <th width="100" class="text-center">Experience</th>
+                                <th width="150">Recommendation</th>
+                                <th width="100">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for candidate, result, rank in ranked_candidates %}
+                            <tr class="{% if result.recommendation == 'strong_match' %}table-success{% elif result.recommendation == 'good_match' %}table-info{% endif %}">
+                                <td>
+                                    <input type="checkbox" class="form-check-input candidate-check" 
+                                           name="selected_applications" value="{{ candidate.id }}">
+                                </td>
+                                <td>
+                                    {% if rank <= 3 %}
+                                    <span class="badge rounded-pill bg-{% if rank == 1 %}warning{% elif rank == 2 %}secondary{% else %}dark{% endif %} fs-6">
+                                        {% if rank == 1 %}<i class="fas fa-trophy"></i>{% endif %}
+                                        #{{ rank }}
+                                    </span>
+                                    {% else %}
+                                    <span class="text-muted fw-bold">#{{ rank }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ candidate.name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ candidate.email }}</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <div class="progress flex-grow-1 me-2" style="height: 20px; width: 80px;">
+                                            <div class="progress-bar 
+                                                {% if result.overall_score >= 80 %}bg-success
+                                                {% elif result.overall_score >= 65 %}bg-info
+                                                {% elif result.overall_score >= 50 %}bg-warning
+                                                {% else %}bg-danger{% endif %}"
+                                                style="width: {{ result.overall_score }}%">
+                                            </div>
+                                        </div>
+                                        <span class="fw-bold">{{ result.overall_score }}%</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary">{{ result.skills_score|floatformat:0 }}%</span>
+                                </td>
+                                <td class="text-center">
+                                    {% if result.experience_match and result.experience_match.meets_requirement %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>{{ result.experience_score|floatformat:0 }}%
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">{{ result.experience_score|floatformat:0 }}%</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if result.recommendation == 'strong_match' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-star me-1"></i>Strong Match
+                                    </span>
+                                    {% elif result.recommendation == 'good_match' %}
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-thumbs-up me-1"></i>Good Match
+                                    </span>
+                                    {% elif result.recommendation == 'potential' %}
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fas fa-question me-1"></i>Potential
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-times me-1"></i>Not Recommended
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'application_detail' candidate.id %}" 
+                                       class="btn btn-sm btn-outline-primary" title="View Application">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No candidates match your criteria. Try adjusting the filters.</p>
+                </div>
+                {% endif %}
+            </div>
+            {% if ranked_candidates %}
+            <div class="card-footer">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-muted">
+                        Showing {{ shortlisted_count }} of {{ total_applications }} candidates
+                    </span>
+                    <button type="submit" name="action" value="shortlist" class="btn btn-success">
+                        <i class="fas fa-user-plus me-1"></i> Shortlist Selected for Interview
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Master checkbox
+    const masterCheck = document.getElementById('masterCheck');
+    const candidateChecks = document.querySelectorAll('.candidate-check');
+    
+    if (masterCheck) {
+        masterCheck.addEventListener('change', function() {
+            candidateChecks.forEach(check => {
+                check.checked = masterCheck.checked;
+            });
+        });
+    }
+    
+    // Select all button
+    const selectAllBtn = document.getElementById('selectAll');
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', function() {
+            candidateChecks.forEach(check => {
+                check.checked = true;
+            });
+            if (masterCheck) masterCheck.checked = true;
+        });
+    }
+    
+    // Update master check when individual checks change
+    candidateChecks.forEach(check => {
+        check.addEventListener('change', function() {
+            const allChecked = Array.from(candidateChecks).every(c => c.checked);
+            const someChecked = Array.from(candidateChecks).some(c => c.checked);
+            if (masterCheck) {
+                masterCheck.checked = allChecked;
+                masterCheck.indeterminate = someChecked && !allChecked;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

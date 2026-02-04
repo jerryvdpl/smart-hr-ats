@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart HR ATS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f0f1a;
+            min-height: 100vh;
+            color: #ffffff;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 260px;
+            height: 100vh;
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 700;
+            text-decoration: none;
+            padding: 0.5rem 0 1.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 1.5rem;
+        }
+        
+        .sidebar-brand i {
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .nav-section {
+            margin-bottom: 1.5rem;
+        }
+        
+        .nav-section-title {
+            color: #6b7280;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            padding: 0.5rem 0.75rem;
+            font-weight: 600;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #9ca3af;
+            text-decoration: none;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.25rem;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background: rgba(102, 126, 234, 0.15);
+            color: #667eea;
+        }
+        
+        .nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        /* Top Header */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        
+        .welcome-text h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .welcome-text p {
+            color: #9ca3af;
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .user-avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+        
+        .stat-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+        .stat-icon.green { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+        .stat-icon.orange { background: rgba(249, 115, 22, 0.15); color: #f97316; }
+        
+        .stat-card h3 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-card p {
+            color: #9ca3af;
+            font-size: 0.9rem;
+        }
+        
+        /* Content Sections */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .content-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 1.5rem;
+        }
+        
+        .content-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        
+        .content-card-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        
+        .view-all {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .view-all:hover {
+            text-decoration: underline;
+        }
+        
+        /* Application List */
+        .application-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            transition: background 0.2s;
+        }
+        
+        .application-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .application-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #667eea;
+        }
+        
+        .application-info {
+            flex: 1;
+        }
+        
+        .application-info h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        
+        .application-info p {
+            font-size: 0.8rem;
+            color: #9ca3af;
+        }
+        
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .status-badge.new { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .status-badge.screening { background: rgba(234, 179, 8, 0.15); color: #eab308; }
+        .status-badge.interview { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+        .status-badge.offer { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+        .status-badge.hired { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .status-badge.rejected { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        
+        /* Job List */
+        .job-item {
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            transition: background 0.2s;
+        }
+        
+        .job-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .job-item h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+        
+        .job-meta {
+            display: flex;
+            gap: 1rem;
+            color: #9ca3af;
+            font-size: 0.8rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .job-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        
+        .btn-apply {
+            padding: 0.5rem 1rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-apply:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+        
+        .empty-state i {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Messages */
+        .messages {
+            margin-bottom: 1.5rem;
+        }
+
+        .message {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .message.success {
+            background: rgba(34, 197, 94, 0.1);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .message.error {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .message.warning {
+            background: rgba(234, 179, 8, 0.1);
+            color: #facc15;
+            border: 1px solid rgba(234, 179, 8, 0.2);
+        }
+        
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <a href="{% url 'candidate_dashboard' %}" class="sidebar-brand">
+            {% if company_profile and company_profile.logo %}
+            <img src="{{ company_profile.logo.url }}" alt="{{ company_profile.name }}" style="height: 32px; width: auto; border-radius: 6px;">
+            {% else %}
+            <i class="fas fa-brain"></i>
+            {% endif %}
+            {% if company_profile %}{{ company_profile.name|default:'Smart HR ATS' }}{% else %}Smart HR ATS{% endif %}
+        </a>
+        
+        <nav>
+            <div class="nav-section">
+                <div class="nav-section-title">Main Menu</div>
+                <a href="{% url 'candidate_dashboard' %}" class="nav-item active">
+                    <i class="fas fa-home"></i> Dashboard
+                </a>
+                <a href="{% url 'candidate_browse_jobs' %}" class="nav-item">
+                    <i class="fas fa-briefcase"></i> Browse Jobs
+                </a>
+                <a href="{% url 'candidate_my_applications' %}" class="nav-item">
+                    <i class="fas fa-file-alt"></i> My Applications
+                </a>
+                <a href="{% url 'candidate_resume_check' %}" class="nav-item">
+                    <i class="fas fa-robot"></i> Resume ATS Check
+                </a>
+            </div>
+            
+            <div class="nav-section">
+                <div class="nav-section-title">Account</div>
+                <a href="{% url 'candidate_profile' %}" class="nav-item">
+                    <i class="fas fa-user"></i> My Profile
+                </a>
+                <a href="{% url 'candidate_logout' %}" class="nav-item">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+    </aside>
+    
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="top-header">
+            <div class="welcome-text">
+                <h1>Welcome back, {{ candidate.first_name }}!</h1>
+                <p>Here's what's happening with your applications</p>
+            </div>
+            <div class="user-menu">
+                <div class="user-avatar">
+                    {{ candidate.first_name.0 }}{{ candidate.last_name.0 }}
+                </div>
+            </div>
+        </div>
+
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-icon blue">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                </div>
+                <h3>{{ total_applications }}</h3>
+                <p>Total Applications</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-icon orange">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                </div>
+                <h3>{{ pending_applications }}</h3>
+                <p>Pending Review</p>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-icon purple">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                </div>
+                <h3>{{ interview_applications }}</h3>
+                <p>Interview Stage</p>
+            </div>
+        </div>
+        
+        <!-- Content Grid -->
+        <div class="content-grid">
+            <!-- Recent Applications -->
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h2><i class="fas fa-clock"></i> Recent Applications</h2>
+                    <a href="{% url 'candidate_my_applications' %}" class="view-all">View All</a>
+                </div>
+                
+                {% if applications %}
+                    {% for app in applications %}
+                    <div class="application-item">
+                        <div class="application-icon">
+                            <i class="fas fa-briefcase"></i>
+                        </div>
+                        <div class="application-info">
+                            <h4>{{ app.job.title }}</h4>
+                            <p>{{ app.job.department }} • Applied {{ app.applied_at|timesince }} ago</p>
+                        </div>
+                        <span class="status-badge {{ app.status|lower }}">{{ app.get_status_display }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No applications yet</p>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <!-- Open Jobs -->
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h2><i class="fas fa-fire"></i> Hot Jobs</h2>
+                    <a href="{% url 'candidate_browse_jobs' %}" class="view-all">View All</a>
+                </div>
+                
+                {% if open_jobs %}
+                    {% for job in open_jobs %}
+                    <div class="job-item">
+                        <h4>{{ job.title }}</h4>
+                        <div class="job-meta">
+                            <span><i class="fas fa-building"></i> {{ job.department }}</span>
+                            <span><i class="fas fa-map-marker-alt"></i> {{ job.location }}</span>
+                        </div>
+                        {% if is_hired %}
+                        <span class="btn-apply" style="background: #6c757d; cursor: not-allowed;">
+                            <i class="fas fa-user-check"></i> Already Hired
+                        </span>
+                        {% else %}
+                        <a href="{% url 'candidate_apply_job' job.pk %}" class="btn-apply">
+                            <i class="fas fa-paper-plane"></i> Apply Now
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-briefcase"></i>
+                        <p>No open positions at the moment</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</body>
+</html>

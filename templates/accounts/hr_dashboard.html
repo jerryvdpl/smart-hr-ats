@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}HR Dashboard - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Welcome back, {{ user.username }}!</h1>
+        <p class="page-subtitle">Your recruitment overview for today.</p>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon green">
+            <i class="fas fa-door-open"></i>
+        </div>
+        <div class="stat-details">
+            <div class="stat-value">{{ open_jobs }}</div>
+            <div class="stat-label">Open Positions</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange">
+            <i class="fas fa-hourglass-half"></i>
+        </div>
+        <div class="stat-details">
+            <div class="stat-value">{{ pending_applications }}</div>
+            <div class="stat-label">Pending Review</div>
+        </div>
+    </div>
+</div>
+
+<div class="quick-actions">
+    <a href="{% url 'job_create' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(102, 126, 234, 0.15); color: #667eea;">
+            <i class="fas fa-plus"></i>
+        </div>
+        <div>
+            <strong>Post New Job</strong>
+            <p style="color: #6b7280; font-size: 0.8rem; margin: 0;">Create a job listing</p>
+        </div>
+    </a>
+    <a href="{% url 'candidate_create' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
+            <i class="fas fa-user-plus"></i>
+        </div>
+        <div>
+            <strong>Add Candidate</strong>
+            <p style="color: #6b7280; font-size: 0.8rem; margin: 0;">Register new candidate</p>
+        </div>
+    </a>
+    <a href="{% url 'application_list' %}" class="quick-action-card">
+        <div class="quick-action-icon" style="background: rgba(249, 115, 22, 0.15); color: #f97316;">
+            <i class="fas fa-tasks"></i>
+        </div>
+        <div>
+            <strong>Review Applications</strong>
+            <p style="color: #6b7280; font-size: 0.8rem; margin: 0;">Process pending apps</p>
+        </div>
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span><i class="fas fa-file-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Recent Applications</span>
+        <a href="{% url 'application_list' %}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    {% if recent_applications %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Candidate</th>
+                <th>Job</th>
+                <th>Status</th>
+                <th>Applied</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in recent_applications %}
+            <tr>
+                <td><a href="{% url 'candidate_detail' app.candidate.pk %}">{{ app.candidate.full_name }}</a></td>
+                <td>{{ app.job.title }}</td>
+                <td>
+                    {% if app.status == 'NEW' %}
+                        <span class="badge badge-info">New</span>
+                    {% elif app.status == 'HIRED' %}
+                        <span class="badge badge-success">Hired</span>
+                    {% elif app.status == 'REJECTED' %}
+                        <span class="badge badge-danger">Rejected</span>
+                    {% else %}
+                        <span class="badge badge-warning">{{ app.status }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ app.applied_at|date:"M d, Y" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-file-alt"></i>
+        <h3>No applications yet</h3>
+        <p>Applications will appear here when candidates apply</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

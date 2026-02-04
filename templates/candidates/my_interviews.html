@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}My Interviews - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2><i class="fas fa-user-clock me-2"></i>My Interviews</h2>
+            <p class="text-muted">Interviews where you are assigned as an interviewer</p>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{% url 'interview_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-list me-1"></i> All Interviews
+            </a>
+        </div>
+    </div>
+    
+    <!-- Stats -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.total }}</h3>
+                    <small>Total Assigned</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.upcoming }}</h3>
+                    <small>Upcoming</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ stats.needs_feedback }}</h3>
+                    <small>Needs Feedback</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Quick Filter</label>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="pending_feedback" value="1" id="pendingFb"
+                               {% if request.GET.pending_feedback %}checked{% endif %}>
+                        <label class="form-check-label" for="pendingFb">
+                            Only show interviews needing my feedback
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2"><i class="fas fa-filter"></i> Filter</button>
+                    <a href="{% url 'my_interviews' %}" class="btn btn-outline-secondary"><i class="fas fa-times"></i></a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Interview Cards -->
+    <div class="row">
+        {% for interview in interviews %}
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100 {% if interview.is_upcoming %}border-primary{% elif interview.status == 'COMPLETED' %}border-success{% endif %}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>
+                        <strong>Round {{ interview.round_number }}</strong> - {{ interview.get_interview_type_display }}
+                    </span>
+                    {% if interview.status == 'SCHEDULED' %}
+                    <span class="badge bg-primary">Scheduled</span>
+                    {% elif interview.status == 'COMPLETED' %}
+                    <span class="badge bg-success">Completed</span>
+                    {% elif interview.status == 'CANCELLED' %}
+                    <span class="badge bg-danger">Cancelled</span>
+                    {% else %}
+                    <span class="badge bg-secondary">{{ interview.get_status_display }}</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ interview.application.candidate.full_name }}</h5>
+                    <p class="card-text text-muted">{{ interview.application.job.title }}</p>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Date</small><br>
+                            <strong>{{ interview.scheduled_at|date:"M d, Y" }}</strong>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Time</small><br>
+                            <strong>{{ interview.scheduled_at|date:"g:i A" }}</strong>
+                        </div>
+                    </div>
+                    
+                    {% if interview.location %}
+                    <p class="small mb-2">
+                        <i class="fas fa-map-marker-alt me-1 text-muted"></i>
+                        {% if 'http' in interview.location %}
+                        <a href="{{ interview.location }}" target="_blank">{{ interview.location|truncatechars:40 }}</a>
+                        {% else %}
+                        {{ interview.location }}
+                        {% endif %}
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <a href="{% url 'interview_detail' interview.pk %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-eye me-1"></i> View Details
+                    </a>
+                    {% if interview.status == 'COMPLETED' and interview.interview_type == 'FINAL' %}
+                        {% if not interview.feedback.filter.interviewer == request.user %}
+                        <a href="{% url 'interview_feedback_submit' interview.pk %}" class="btn btn-success btn-sm">
+                            <i class="fas fa-comment-alt me-1"></i> Submit Feedback
+                        </a>
+                        {% else %}
+                        <span class="badge bg-success align-self-center">
+                            <i class="fas fa-check"></i> Feedback Submitted
+                        </span>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
+                <p class="text-muted">No interviews assigned to you yet.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

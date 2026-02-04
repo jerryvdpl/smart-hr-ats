@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Batch Parse Resumes - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Batch Parse Resumes</h1>
+                    <p class="text-muted mb-0">
+                        Extract skills, education, and experience from multiple resumes at once
+                    </p>
+                </div>
+                <a href="{% url 'resume_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Resumes
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if pending_count > 0 %}
+    <form method="post" id="batchParseForm">
+        {% csrf_token %}
+        
+        <!-- Actions Bar -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card bg-light border-0">
+                    <div class="card-body py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted me-2">
+                                    <span id="selectedCount">0</span> of {{ pending_count }} selected
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">
+                                    Select All
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAll">
+                                    Deselect All
+                                </button>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="parseBtn" disabled>
+                                <i class="fas fa-cogs me-1"></i> Parse Selected Resumes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resume List -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-file-alt text-primary me-2"></i>
+                            Resumes Pending Parsing ({{ pending_count }})
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th width="40">
+                                            <input type="checkbox" class="form-check-input" id="checkAll">
+                                        </th>
+                                        <th>Resume</th>
+                                        <th>Candidate</th>
+                                        <th>Uploaded</th>
+                                        <th>Text Length</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for resume in pending_resumes %}
+                                    <tr>
+                                        <td>
+                                            <input type="checkbox" class="form-check-input resume-checkbox" 
+                                                   name="resume_ids" value="{{ resume.pk }}">
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'resume_detail' resume.pk %}" class="text-decoration-none">
+                                                <i class="fas {{ resume.file_type_icon }} text-muted me-1"></i>
+                                                {{ resume.original_filename|truncatechars:40 }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            {% if resume.candidate %}
+                                            <a href="{% url 'candidate_detail' resume.candidate.pk %}" 
+                                               class="text-decoration-none">
+                                                {{ resume.candidate.first_name }} {{ resume.candidate.last_name }}
+                                            </a>
+                                            {% else %}
+                                            <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                {{ resume.uploaded_at|date:"M d, Y" }}
+                                            </small>
+                                        </td>
+                                        <td>
+                                            {% if resume.parsed_text %}
+                                            <span class="badge bg-success-subtle text-success">
+                                                {{ resume.parsed_text|length|filesizeformat }}
+                                            </span>
+                                            {% else %}
+                                            <span class="badge bg-warning-subtle text-warning">No text</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'resume_detail' resume.pk %}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    {% else %}
+    <!-- No Pending Resumes -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-check-circle text-success fa-4x mb-3"></i>
+                    <h4 class="mb-2">All Resumes Parsed!</h4>
+                    <p class="text-muted mb-4">
+                        There are no resumes pending parsing. All uploaded resumes have been processed.
+                    </p>
+                    <a href="{% url 'resume_list' %}" class="btn btn-primary">
+                        <i class="fas fa-list me-1"></i> View All Resumes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Info Box -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h6 class="alert-heading mb-2">
+                    <i class="fas fa-info-circle me-1"></i> About Resume Parsing
+                </h6>
+                <p class="mb-0 small">
+                    Resume parsing extracts structured data from resume text, including:
+                </p>
+                <ul class="mb-0 small mt-2">
+                    <li><strong>Skills</strong> - Technical and soft skills, normalized using our skill taxonomy</li>
+                    <li><strong>Education</strong> - Degrees, institutions, fields of study, and graduation years</li>
+                    <li><strong>Experience</strong> - Job titles, companies, durations, and responsibilities</li>
+                    <li><strong>Contact Info</strong> - Email, phone, LinkedIn, and other contact details</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkboxes = document.querySelectorAll('.resume-checkbox');
+    const checkAll = document.getElementById('checkAll');
+    const selectAllBtn = document.getElementById('selectAll');
+    const deselectAllBtn = document.getElementById('deselectAll');
+    const selectedCount = document.getElementById('selectedCount');
+    const parseBtn = document.getElementById('parseBtn');
+    
+    function updateCount() {
+        const checked = document.querySelectorAll('.resume-checkbox:checked').length;
+        selectedCount.textContent = checked;
+        parseBtn.disabled = checked === 0;
+    }
+    
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            checkboxes.forEach(cb => cb.checked = this.checked);
+            updateCount();
+        });
+    }
+    
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', function() {
+            checkboxes.forEach(cb => cb.checked = true);
+            if (checkAll) checkAll.checked = true;
+            updateCount();
+        });
+    }
+    
+    if (deselectAllBtn) {
+        deselectAllBtn.addEventListener('click', function() {
+            checkboxes.forEach(cb => cb.checked = false);
+            if (checkAll) checkAll.checked = false;
+            updateCount();
+        });
+    }
+    
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateCount);
+    });
+});
+</script>
+{% endblock %}

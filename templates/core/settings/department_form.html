@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} Department - Settings{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-dark mb-1">
+                <i class="fas fa-building me-2"></i>{{ action }} Department
+            </h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'settings_dashboard' %}" class="text-primary">Settings</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'department_list' %}" class="text-primary">Departments</a></li>
+                    <li class="breadcrumb-item active text-muted">{{ action }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="mb-0 text-dark">
+                        <i class="fas fa-{% if action == 'Create' %}plus{% else %}edit{% endif %} me-2"></i>
+                        Department Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Department Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-control" 
+                                       value="{{ department.name|default:'' }}" required placeholder="e.g., Engineering">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Department Code <span class="text-danger">*</span></label>
+                                <input type="text" name="code" class="form-control" 
+                                       value="{{ department.code|default:'' }}" required placeholder="e.g., ENG"
+                                       style="text-transform: uppercase;" maxlength="20">
+                                <small class="text-muted">Short unique code (will be uppercase)</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label text-dark">Description</label>
+                            <textarea name="description" class="form-control" 
+                                      rows="3" placeholder="Brief description of the department">{{ department.description|default:'' }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Department Head</label>
+                                <select name="head" class="form-select">
+                                    <option value="">-- Select Head --</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.pk }}" {% if department.head_id == user.pk %}selected{% endif %}>
+                                        {{ user.get_full_name }} ({{ user.role }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label text-dark">Parent Department</label>
+                                <select name="parent" class="form-select">
+                                    <option value="">-- None (Top Level) --</option>
+                                    {% for dept in departments %}
+                                    {% if dept.pk != department.pk %}
+                                    <option value="{{ dept.pk }}" {% if department.parent_id == dept.pk %}selected{% endif %}>
+                                        {{ dept.name }}
+                                    </option>
+                                    {% endif %}
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Select if this is a sub-department</small>
+                            </div>
+                        </div>
+
+                        {% if department.pk %}
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input type="checkbox" name="is_active" class="form-check-input" id="is_active"
+                                       {% if department.is_active %}checked{% endif %}>
+                                <label class="form-check-label text-dark" for="is_active">
+                                    Active
+                                </label>
+                                <small class="text-muted d-block">Inactive departments won't appear in selections</small>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'department_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-info">
+                                <i class="fas fa-save me-2"></i>{{ action }} Department
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

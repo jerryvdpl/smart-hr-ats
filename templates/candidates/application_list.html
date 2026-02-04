@@ -1,0 +1,482 @@
+{% extends 'base.html' %}
+
+{% block title %}Applications - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Applications</h1>
+    <a href="{% url 'application_create' %}" class="btn btn-primary"><i class="fas fa-plus"></i> New Application</a>
+</div>
+
+<!-- Search and Filters -->
+<div class="card" style="margin-bottom: 1.5rem; padding: 1rem;">
+    <form method="get" action="{% url 'application_list' %}">
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+            <div style="flex: 2; min-width: 200px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Search</label>
+                <input type="text" name="search" value="{{ request.GET.search }}" class="form-control" 
+                       placeholder="Search by candidate name, email, job...">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Status</label>
+                <select name="status" class="form-control">
+                    <option value="">Active Applications</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label style="font-size: 0.875rem; font-weight: 500; margin-bottom: 0.25rem; display: block;">Job</label>
+                <select name="job" class="form-control">
+                    <option value="">All Jobs</option>
+                    {% for job in jobs %}
+                    <option value="{{ job.pk }}" {% if request.GET.job == job.pk|stringformat:"i" %}selected{% endif %}>{{ job.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <input type="checkbox" name="show_rejected" value="true" id="showRejected" 
+                       {% if show_rejected %}checked{% endif %} onchange="this.form.submit()">
+                <label for="showRejected" style="font-size: 0.875rem; margin: 0; cursor: pointer;">Show Rejected</label>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+                <a href="{% url 'application_list' %}" class="btn btn-secondary"><i class="fas fa-times"></i></a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div id="bulkActionsBar" style="display: none; background: #3b82f6; color: white; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; align-items: center; justify-content: space-between;">
+    <span><strong id="selectedCount">0</strong> applications selected</span>
+    <div style="display: flex; gap: 0.5rem;">
+        <button type="button" class="btn btn-success btn-sm" onclick="showATSCheckModal()">
+            <i class="fas fa-robot"></i> ATS Check
+        </button>
+        <button type="button" class="btn btn-light btn-sm" onclick="showUpdateStatusModal()">
+            <i class="fas fa-arrow-right"></i> Update Status
+        </button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="showRejectModal()">
+            <i class="fas fa-times-circle"></i> Reject
+        </button>
+        <button type="button" class="btn btn-light btn-sm" onclick="clearSelection()">
+            <i class="fas fa-times"></i> Clear
+        </button>
+    </div>
+</div>
+
+{% if applications %}
+<p style="color: #6b7280; margin-bottom: 1rem;">Showing {{ applications|length }} application{{ applications|length|pluralize }}</p>
+{% endif %}
+
+<div class="card">
+    {% if applications %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th style="width: 40px;">
+                    <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
+                </th>
+                <th>Candidate</th>
+                <th>Job</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Days</th>
+                <th>Applied</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for app in applications %}
+            <tr>
+                <td>
+                    <input type="checkbox" class="app-checkbox" value="{{ app.pk }}" onchange="updateBulkActions()">
+                </td>
+                <td>
+                    <a href="{% url 'candidate_detail' app.candidate.pk %}" style="font-weight: 500;">{{ app.candidate.full_name }}</a>
+                    <div style="font-size: 0.875rem; color: #6b7280;">{{ app.candidate.email }}</div>
+                </td>
+                <td>
+                    <a href="{% url 'job_detail' app.job.pk %}">{{ app.job.title }}</a>
+                    <div style="font-size: 0.875rem; color: #6b7280;">{{ app.job.department }}</div>
+                </td>
+                <td>
+                    {% if app.status == 'NEW' %}
+                        <span class="badge badge-info">New</span>
+                    {% elif app.status == 'SCREENING' %}
+                        <span class="badge badge-warning">Screening</span>
+                    {% elif app.status == 'INTERVIEW' %}
+                        <span class="badge badge-primary">Interview</span>
+                    {% elif app.status == 'OFFER' %}
+                        <span class="badge badge-success">Offer</span>
+                    {% elif app.status == 'HIRED' %}
+                        <span class="badge badge-success">Hired</span>
+                    {% elif app.status == 'REJECTED' %}
+                        <span class="badge badge-danger">Rejected</span>
+                    {% elif app.status == 'WITHDRAWN' %}
+                        <span class="badge badge-secondary">Withdrawn</span>
+                    {% else %}
+                        <span class="badge badge-secondary">{{ app.status }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if app.overall_score %}
+                    <span style="font-weight: 500; color: {% if app.overall_score >= 80 %}#10b981{% elif app.overall_score >= 60 %}#f59e0b{% else %}#6b7280{% endif %};">
+                        {{ app.overall_score|floatformat:0 }}%
+                    </span>
+                    {% else %}
+                    <span style="color: #9ca3af;">-</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span style="color: #6b7280;">{{ app.days_in_pipeline }} days</span>
+                </td>
+                <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                <td>
+                    <a href="{% url 'application_detail' app.pk %}" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <!-- Pagination -->
+    {% if applications.has_other_pages %}
+    <div style="padding: 1rem; display: flex; justify-content: center; gap: 0.5rem;">
+        {% if applications.has_previous %}
+        <a href="?page={{ applications.previous_page_number }}&{{ request.GET.urlencode }}" class="btn btn-sm btn-secondary">&laquo; Previous</a>
+        {% endif %}
+        <span style="padding: 0.5rem 1rem; color: #6b7280;">
+            Page {{ applications.number }} of {{ applications.paginator.num_pages }}
+        </span>
+        {% if applications.has_next %}
+        <a href="?page={{ applications.next_page_number }}&{{ request.GET.urlencode }}" class="btn btn-sm btn-secondary">Next &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-inbox" style="font-size: 3rem; color: #d1d5db; margin-bottom: 1rem;"></i>
+        <h3>No Applications Found</h3>
+        {% if request.GET.search or request.GET.status or request.GET.job or request.GET.stage %}
+        <p>Try adjusting your filters</p>
+        <a href="{% url 'application_list' %}" class="btn btn-secondary" style="margin-top: 1rem;">Clear Filters</a>
+        {% else %}
+        <p>Applications will appear here once candidates apply</p>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Update Status Modal -->
+<div id="updateStatusModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2rem; border-radius: 12px; max-width: 400px; width: 90%;">
+        <h3 style="margin-bottom: 1rem;">Update Application Status</h3>
+        <div class="form-group">
+            <label>New Status</label>
+            <select id="updateStatusSelect" class="form-control">
+                {% for value, label in status_choices %}
+                {% if value != 'REJECTED' %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeUpdateStatusModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="submitUpdateStatus()">Update</button>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="rejectModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2rem; border-radius: 12px; max-width: 400px; width: 90%;">
+        <h3 style="margin-bottom: 1rem; color: #dc2626;">Reject Applications</h3>
+        <div class="form-group">
+            <label>Rejection Reason</label>
+            <select id="rejectReasonSelect" class="form-control">
+                {% for value, label in rejection_reasons %}
+                <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Notes (optional)</label>
+            <textarea id="rejectNotes" class="form-control" rows="2" placeholder="Add additional notes..."></textarea>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeRejectModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" onclick="submitReject()">Reject</button>
+        </div>
+    </div>
+</div>
+
+<!-- ATS Check Modal -->
+<div id="atsCheckModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2rem; border-radius: 12px; max-width: 500px; width: 90%;">
+        <h3 style="margin-bottom: 1rem;"><i class="fas fa-robot" style="color: #3b82f6;"></i> Run ATS Analysis</h3>
+        <p style="color: #6b7280; margin-bottom: 1rem;">
+            Analyze selected applications against job requirements to score and rank candidates based on skills, experience, and education match.
+        </p>
+        <div id="atsCheckInfo" style="background: #f3f4f6; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Selected Applications:</span>
+                <strong id="atsSelectedCount">0</strong>
+            </div>
+            <div id="atsJobInfo" style="display: flex; justify-content: space-between;">
+                <span>Job:</span>
+                <strong id="atsJobName">-</strong>
+            </div>
+            <div id="atsJobWarning" style="display: none; margin-top: 0.5rem; padding: 0.5rem; background: #fef3c7; color: #92400e; border-radius: 4px; font-size: 0.875rem;">
+                <i class="fas fa-exclamation-triangle"></i> Selected applications are from multiple jobs. Please filter by a single job first.
+            </div>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeATSCheckModal()">Cancel</button>
+            <button type="button" class="btn btn-primary" id="atsCheckSubmitBtn" onclick="submitATSCheck()">
+                <i class="fas fa-play"></i> Start Analysis
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ATS Results Modal -->
+<div id="atsResultsModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 2rem; border-radius: 12px; max-width: 500px; width: 90%;">
+        <h3 style="margin-bottom: 1rem; color: #10b981;"><i class="fas fa-check-circle"></i> ATS Analysis Complete</h3>
+        <p id="atsResultsMessage" style="color: #374151; margin-bottom: 1rem;"></p>
+        <div id="atsResultsErrors" style="display: none; background: #fef3c7; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.875rem;">
+            <strong style="color: #92400e;">Some issues occurred:</strong>
+            <ul id="atsErrorsList" style="margin: 0.5rem 0 0 1rem; color: #92400e;"></ul>
+        </div>
+        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeATSResultsModal()">Close</button>
+            <a href="#" id="viewATSResultsBtn" class="btn btn-primary">
+                <i class="fas fa-eye"></i> View Results
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.app-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateBulkActions();
+}
+
+function updateBulkActions() {
+    const checkboxes = document.querySelectorAll('.app-checkbox:checked');
+    const bar = document.getElementById('bulkActionsBar');
+    const count = document.getElementById('selectedCount');
+    
+    if (checkboxes.length > 0) {
+        bar.style.display = 'flex';
+        count.textContent = checkboxes.length;
+    } else {
+        bar.style.display = 'none';
+    }
+}
+
+function clearSelection() {
+    document.querySelectorAll('.app-checkbox').forEach(cb => cb.checked = false);
+    document.getElementById('selectAll').checked = false;
+    updateBulkActions();
+}
+
+function getSelectedIds() {
+    return Array.from(document.querySelectorAll('.app-checkbox:checked')).map(cb => cb.value);
+}
+
+function showUpdateStatusModal() {
+    document.getElementById('updateStatusModal').style.display = 'flex';
+}
+
+function closeUpdateStatusModal() {
+    document.getElementById('updateStatusModal').style.display = 'none';
+}
+
+function submitUpdateStatus() {
+    const ids = getSelectedIds();
+    const status = document.getElementById('updateStatusSelect').value;
+    
+    const formData = new FormData();
+    ids.forEach(id => formData.append('application_ids[]', id));
+    formData.append('status', status);
+    
+    fetch('{% url "bulk_move_stage" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+
+function showRejectModal() {
+    document.getElementById('rejectModal').style.display = 'flex';
+}
+
+function closeRejectModal() {
+    document.getElementById('rejectModal').style.display = 'none';
+    document.getElementById('rejectNotes').value = '';
+}
+
+function submitReject() {
+    const ids = getSelectedIds();
+    const reason = document.getElementById('rejectReasonSelect').value;
+    const notes = document.getElementById('rejectNotes').value;
+    
+    if (!confirm('Are you sure you want to reject ' + ids.length + ' application(s)?')) {
+        return;
+    }
+    
+    const formData = new FormData();
+    ids.forEach(id => formData.append('application_ids[]', id));
+    formData.append('reason', reason);
+    formData.append('notes', notes);
+    
+    fetch('{% url "bulk_reject" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.error);
+        }
+    });
+}
+
+// ATS Check Functions
+function showATSCheckModal() {
+    const checkboxes = document.querySelectorAll('.app-checkbox:checked');
+    const selectedRows = Array.from(checkboxes).map(cb => cb.closest('tr'));
+    
+    // Get unique job IDs from selected applications
+    const jobIds = new Set();
+    const jobNames = new Set();
+    selectedRows.forEach(row => {
+        const jobLink = row.querySelector('td:nth-child(3) a');
+        if (jobLink) {
+            const href = jobLink.getAttribute('href');
+            const jobId = href.match(/\/jobs\/(\d+)\//);
+            if (jobId) {
+                jobIds.add(jobId[1]);
+                jobNames.add(jobLink.textContent.trim());
+            }
+        }
+    });
+    
+    document.getElementById('atsSelectedCount').textContent = checkboxes.length;
+    
+    if (jobIds.size === 1) {
+        const jobId = Array.from(jobIds)[0];
+        const jobName = Array.from(jobNames)[0];
+        document.getElementById('atsJobName').textContent = jobName;
+        document.getElementById('atsJobInfo').dataset.jobId = jobId;
+        document.getElementById('atsJobWarning').style.display = 'none';
+        document.getElementById('atsCheckSubmitBtn').disabled = false;
+    } else if (jobIds.size > 1) {
+        document.getElementById('atsJobName').textContent = jobIds.size + ' different jobs';
+        document.getElementById('atsJobWarning').style.display = 'block';
+        document.getElementById('atsCheckSubmitBtn').disabled = true;
+    } else {
+        document.getElementById('atsJobName').textContent = 'Unknown';
+        document.getElementById('atsJobWarning').style.display = 'block';
+        document.getElementById('atsCheckSubmitBtn').disabled = true;
+    }
+    
+    document.getElementById('atsCheckModal').style.display = 'flex';
+}
+
+function closeATSCheckModal() {
+    document.getElementById('atsCheckModal').style.display = 'none';
+}
+
+function submitATSCheck() {
+    const ids = getSelectedIds();
+    const jobId = document.getElementById('atsJobInfo').dataset.jobId;
+    
+    if (!jobId) {
+        alert('Please select applications from a single job.');
+        return;
+    }
+    
+    const submitBtn = document.getElementById('atsCheckSubmitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+    
+    const formData = new FormData();
+    ids.forEach(id => formData.append('application_ids[]', id));
+    formData.append('job_id', jobId);
+    
+    fetch('{% url "ats_check" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        closeATSCheckModal();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-play"></i> Start Analysis';
+        
+        if (data.success) {
+            document.getElementById('atsResultsMessage').textContent = data.message;
+            document.getElementById('viewATSResultsBtn').href = '/candidates/ats-analyses/' + data.analysis_id + '/';
+            
+            if (data.errors && data.errors.length > 0) {
+                const errorsList = document.getElementById('atsErrorsList');
+                errorsList.innerHTML = '';
+                data.errors.forEach(err => {
+                    const li = document.createElement('li');
+                    li.textContent = err;
+                    errorsList.appendChild(li);
+                });
+                document.getElementById('atsResultsErrors').style.display = 'block';
+            } else {
+                document.getElementById('atsResultsErrors').style.display = 'none';
+            }
+            
+            document.getElementById('atsResultsModal').style.display = 'flex';
+        } else {
+            alert('Error: ' + data.error);
+        }
+    })
+    .catch(error => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-play"></i> Start Analysis';
+        alert('Error: ' + error.message);
+    });
+}
+
+function closeATSResultsModal() {
+    document.getElementById('atsResultsModal').style.display = 'none';
+    location.reload();
+}
+</script>
+{% endblock %}

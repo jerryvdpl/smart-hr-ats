@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ candidate.full_name }} - Smart HR ATS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">{{ candidate.full_name }}</h1>
+    <div>
+        <a href="{% url 'candidate_update' candidate.pk %}" class="btn btn-secondary"><i class="fas fa-edit"></i> Edit</a>
+        <a href="{% url 'candidate_delete' candidate.pk %}" class="btn btn-danger"><i class="fas fa-trash"></i> Delete</a>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-user" style="margin-right: 0.5rem; color: #667eea;"></i> Contact Info</span>
+            </div>
+            <div class="card-body">
+                <p style="margin-bottom: 1rem;"><i class="fas fa-envelope" style="width: 24px; color: #6b7280;"></i> {{ candidate.email }}</p>
+                <p style="margin-bottom: 1rem;"><i class="fas fa-phone" style="width: 24px; color: #6b7280;"></i> {{ candidate.phone|default:"Not provided" }}</p>
+                {% if candidate.linkedin_url %}
+                <p><i class="fab fa-linkedin" style="width: 24px; color: #6b7280;"></i> <a href="{{ candidate.linkedin_url }}" target="_blank">LinkedIn Profile</a></p>
+                {% endif %}
+                <p style="margin-top: 1.5rem; color: #6b7280; font-size: 0.85rem;">Added on {{ candidate.created_at|date:"F d, Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-file-alt" style="margin-right: 0.5rem; color: #667eea;"></i> Applications ({{ applications.count }})</span>
+                <a href="{% url 'application_create' %}" class="btn btn-sm btn-primary">+ New Application</a>
+            </div>
+            {% if applications %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Job</th>
+                        <th>Status</th>
+                        <th>Applied</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td><a href="{% url 'job_detail' app.job.pk %}">{{ app.job.title }}</a></td>
+                        <td>
+                            {% if app.status == 'NEW' %}
+                                <span class="badge badge-info">New</span>
+                            {% elif app.status == 'HIRED' %}
+                                <span class="badge badge-success">Hired</span>
+                            {% elif app.status == 'REJECTED' %}
+                                <span class="badge badge-danger">Rejected</span>
+                            {% else %}
+                                <span class="badge badge-warning">{{ app.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ app.applied_at|date:"M d, Y" }}</td>
+                        <td><a href="{% url 'application_detail' app.pk %}" class="btn btn-sm btn-secondary">View</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state" style="padding: 2rem;">
+                <p>No applications yet</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fas fa-file-pdf" style="margin-right: 0.5rem; color: #667eea;"></i> Resumes ({{ resumes.count }})</span>
+                <a href="{% url 'resume_upload' %}" class="btn btn-sm btn-primary">+ Upload Resume</a>
+            </div>
+            {% if resumes %}
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Uploaded</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resume in resumes %}
+                    <tr>
+                        <td><i class="fas fa-file-pdf" style="color: #ef4444; margin-right: 0.5rem;"></i> {{ resume.original_filename }}</td>
+                        <td>{{ resume.uploaded_at|date:"M d, Y" }}</td>
+                        <td>
+                            <a href="{% url 'resume_download' resume.pk %}" class="btn btn-sm btn-secondary"><i class="fas fa-download"></i></a>
+                            <a href="{% url 'resume_delete' resume.pk %}" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state" style="padding: 2rem;">
+                <p>No resumes uploaded</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div style="margin-top: 1.5rem;">
+    <a href="{% url 'candidate_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back to Candidates</a>
+</div>
+{% endblock %}
