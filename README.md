@@ -16,9 +16,9 @@ A modern, full-featured Applicant Tracking System (ATS) built with Django. Strea
 ![Dashboard](screenshots/dashboard.png)
 *Overview of recruitment metrics and recent activities*
 
-### Candidate Ranking
+### Candidate Ranking (ATS Analysis)
 ![Candidate Ranking](screenshots/ranking.png)
-*AI-powered candidate scoring and ranking system*
+*AI-powered candidate scoring and ranking system at `/candidates/ats-analyses/`*
 
 ## ✨ Features
 

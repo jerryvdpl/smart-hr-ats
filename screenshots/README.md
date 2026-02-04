@@ -13,7 +13,7 @@ Place the following screenshots in this directory:
    - Show recruitment metrics, charts, and recent activities
 
 3. **ranking.png** - Candidate ranking screenshot
-   - Capture the ATS ranking page at `/candidates/ats-rank/`
+   - Capture the ATS ranking page at `/candidates/ats-analyses/`
    - Show candidate scores and ranking table
 
 ## How to Capture Screenshots
